@@ -3,7 +3,7 @@
 up:
 	docker compose up -d postgres
 	@echo "Waiting for postgres..."
-	@docker compose exec -T postgres pg_isready -U control_plane -t 30 >/dev/null
+	@until docker compose exec -T postgres pg_isready -U control_plane -q 2>/dev/null; do sleep 1; done
 	@echo "postgres ready"
 
 down:
