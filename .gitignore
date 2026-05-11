@@ -1,0 +1,9 @@
+/.idea/
+/.vscode/
+/node_modules/
+/vendor/
+.env
+.env.local
+.phpunit.result.cache
+/control-plane/storage/logs/*.log
+/control-plane/bootstrap/cache/*.php
