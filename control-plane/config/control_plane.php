@@ -4,6 +4,7 @@ return [
     'single_pod' => env('CONTROL_PLANE_SINGLE_POD', false),
     'pod_id'     => env('CONTROL_PLANE_POD_ID', gethostname() ?: 'unknown'),
 
+    // Power of 2; routing uses abs(hashtext(group_id::text)) % shard_count.
     'shard_count' => 256,
 
     'outbox' => [
