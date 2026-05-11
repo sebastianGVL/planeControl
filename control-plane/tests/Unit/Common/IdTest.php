@@ -6,6 +6,7 @@ use App\Domain\Common\ChargerId;
 use App\Domain\Common\GroupId;
 use App\Domain\Common\RuleId;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
@@ -19,10 +20,7 @@ final class IdTest extends TestCase
         yield 'RuleId'    => [RuleId::class];
     }
 
-    /**
-     * @dataProvider idClasses
-     * @param class-string $class
-     */
+    #[DataProvider('idClasses')]
     public function test_accepts_valid_uuid(string $class): void
     {
         $uuid = Uuid::uuid4()->toString();
@@ -30,20 +28,14 @@ final class IdTest extends TestCase
         $this->assertSame($uuid, $id->uuid);
     }
 
-    /**
-     * @dataProvider idClasses
-     * @param class-string $class
-     */
+    #[DataProvider('idClasses')]
     public function test_rejects_invalid_uuid(string $class): void
     {
         $this->expectException(InvalidArgumentException::class);
         new $class('not-a-uuid');
     }
 
-    /**
-     * @dataProvider idClasses
-     * @param class-string $class
-     */
+    #[DataProvider('idClasses')]
     public function test_equality(string $class): void
     {
         $uuid = Uuid::uuid4()->toString();
