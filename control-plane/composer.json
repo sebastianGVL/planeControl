@@ -30,7 +30,8 @@
     "autoload-dev": {
         "psr-4": {
             "Tests\\": "tests/",
-            "App\\Tests\\Fakes\\": "tests/Unit/Fakes/"
+            "App\\Tests\\Fakes\\": "tests/Unit/Fakes/",
+            "Tests\\Unit\\TestSupport\\": "tests/Unit/TestSupport/"
         }
     },
     "scripts": {
