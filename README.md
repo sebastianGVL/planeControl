@@ -34,6 +34,9 @@ php artisan audit:flush     # buffered audit → audit_events table
 
 # Run once at pod start to repair drift after a restart:
 php artisan boot:converge
+
+# Multi-pod deployments only — set CONTROL_PLANE_SINGLE_POD=false in .env:
+php artisan shard:claim     # lease/renew shard ownership
 ```
 
 ## Layout
@@ -46,5 +49,5 @@ php artisan boot:converge
 - ✅ Plan 1 — Foundation & Domain Core
 - ✅ Plan 2 — Persistence, Actions & REST API
 - ✅ Plan 3 — Resolution Pipeline & Mock Gateway
-- ✅ Plan 4 — Time-Boundary Scheduling & Cold-Start (this commit)
-- ⏳ Plan 5 — Horizontal Sharding
+- ✅ Plan 4 — Time-Boundary Scheduling & Cold-Start
+- ✅ Plan 5 — Horizontal Sharding (this commit)
