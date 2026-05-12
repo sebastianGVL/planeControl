@@ -82,5 +82,12 @@ final class DomainServiceProvider extends ServiceProvider
                 timeoutMs: $app['config']['control_plane.gateway.timeout_ms'],
             );
         });
+
+        $this->app->extend(\App\Domain\Ocpp\OcppGatewayClient::class, function ($inner) {
+            return new \App\Infrastructure\Ocpp\TimingGatewayDecorator($inner);
+        });
+        $this->app->extend(\App\Domain\Ocpp\OcppGatewayClient::class, function ($inner) {
+            return new \App\Infrastructure\Ocpp\LoggingGatewayDecorator($inner);
+        });
     }
 }
