@@ -11,8 +11,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(\App\Services\CallLog::class);
-        $this->app->singleton(\App\Services\FailureInjector::class);
+        $this->app->bind(\App\Services\CallLog::class);
+        $this->app->bind(\App\Services\FailureInjector::class);
         $this->app->singleton(\App\Services\LatencyProfile::class, function ($app) {
             $cfg = $app['config']['mock_gateway.latency'];
             return new \App\Services\LatencyProfile(

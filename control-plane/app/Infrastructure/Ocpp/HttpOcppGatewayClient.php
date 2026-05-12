@@ -23,7 +23,7 @@ final class HttpOcppGatewayClient implements OcppGatewayClient
             $response = Http::timeout($this->timeoutMs / 1000)
                 ->acceptJson()
                 ->asJson()
-                ->post($this->baseUrl . '/v1/set-limit', [
+                ->post($this->baseUrl . '/api/v1/set-limit', [
                     'charger_external_id' => $request->chargerExternalId,
                     'amperes'             => $request->amperes,
                     'await_ack'           => $request->awaitAck,
