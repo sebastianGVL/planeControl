@@ -16,5 +16,29 @@ services:
       timeout: 2s
       retries: 20
 
+  mock-ocpp-gateway:
+    image: php:8.4-cli
+    container_name: ev_mock_gw
+    working_dir: /app
+    command: >
+      sh -c "
+        if ! command -v unzip > /dev/null; then apt-get update && apt-get install -y unzip git; fi &&
+        if [ ! -f vendor/autoload.php ]; then
+          curl -sS https://getcomposer.org/installer | php &&
+          php composer.phar install --no-interaction --prefer-dist;
+        fi &&
+        if [ ! -f .env ]; then cp .env.example .env && php artisan key:generate --force; fi &&
+        php artisan serve --host=0.0.0.0 --port=8080
+      "
+    volumes:
+      - ./mock-ocpp-gateway:/app
+    ports:
+      - "8081:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1:8080/up\") ? 0 : 1);'"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
 volumes:
   pgdata:

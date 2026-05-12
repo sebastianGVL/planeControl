@@ -18,7 +18,7 @@ final class CreateRuleRequest extends FormRequest
             'source'          => ['required', 'string', 'max:255'],
             'type'            => ['required', Rule::in(array_map(fn($t) => $t->value, RuleType::cases()))],
             'priority'        => ['required', 'integer'],
-            'params'          => ['required', 'array'],
+            'params'          => ['present', 'array'],
             'effective_from'  => ['nullable', 'date'],
             'effective_until' => ['nullable', 'date', 'after:effective_from'],
         ];

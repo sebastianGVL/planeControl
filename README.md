@@ -16,6 +16,22 @@ make migrate      # run migrations
 make test-unit    # pure-PHP unit suite (no DB needed)
 ```
 
+## End-to-end
+
+```bash
+make up               # postgres + mock-ocpp-gateway
+make test-acceptance  # runs S1–S5, S8, S9 against the running stack
+```
+
+Daemons (for live operation):
+
+```bash
+cd control-plane
+php artisan outbox:work     # outbox → resolver
+php artisan reconciler:work # work-queue → gateway
+php artisan audit:flush     # buffered audit → audit_events table
+```
+
 ## Layout
 
 - `control-plane/` — main Laravel app
@@ -25,6 +41,6 @@ make test-unit    # pure-PHP unit suite (no DB needed)
 
 - ✅ Plan 1 — Foundation & Domain Core (this commit)
 - ✅ Plan 2 — Persistence, Actions & REST API (this commit)
-- ⏳ Plan 3 — Resolution Pipeline & Mock Gateway
+- ✅ Plan 3 — Resolution Pipeline & Mock Gateway (this commit)
 - ⏳ Plan 4 — Time-Boundary Scheduling & Cold-Start
 - ⏳ Plan 5 — Horizontal Sharding

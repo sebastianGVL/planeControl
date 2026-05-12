@@ -39,6 +39,17 @@ final class DomainServiceProvider extends ServiceProvider
         $this->app->bind(RuleRepository::class,                EloquentRuleRepository::class);
         $this->app->bind(OutboxRepository::class,              EloquentOutboxRepository::class);
         $this->app->bind(ScheduledReconcileRepository::class,  EloquentScheduledReconcileRepository::class);
+        $this->app->bind(\App\Domain\State\DesiredStateRepository::class,      \App\Infrastructure\Persistence\Eloquent\EloquentDesiredStateRepository::class);
+        $this->app->bind(\App\Domain\State\AppliedStateRepository::class,      \App\Infrastructure\Persistence\Eloquent\EloquentAppliedStateRepository::class);
+        $this->app->bind(\App\Domain\State\WorkQueueRepository::class,         \App\Infrastructure\Persistence\Eloquent\EloquentWorkQueueRepository::class);
+        $this->app->singleton(\App\Domain\State\AuditWriter::class, function ($app) {
+            return new \App\Infrastructure\Audit\BufferedAuditWriter(
+                maxBuffer: $app['config']['control_plane.audit.buffer_size'],
+            );
+        });
+        $this->app->singleton(\App\Infrastructure\Audit\BufferedAuditWriter::class, function ($app) {
+            return $app->make(\App\Domain\State\AuditWriter::class);
+        });
 
         // Strategy pattern — type → strategy. Factory + Open/Closed point.
         $this->app->singleton(RuleStrategyRegistry::class, function () {
@@ -57,5 +68,45 @@ final class DomainServiceProvider extends ServiceProvider
             new NotSuperseded(),
             new WithinEffectiveWindow(),
         ]));
+
+        $this->app->singleton(\App\Domain\Reconciler\BackoffPolicy::class, function ($app) {
+            return new \App\Domain\Reconciler\ExponentialBackoffPolicy(
+                startMs: $app['config']['control_plane.backoff.start_ms'],
+                capMs:   $app['config']['control_plane.backoff.cap_ms'],
+            );
+        });
+
+        $this->app->bind(\App\Domain\Ocpp\OcppGatewayClient::class, function ($app) {
+            return new \App\Infrastructure\Ocpp\HttpOcppGatewayClient(
+                baseUrl: $app['config']['control_plane.gateway.base_url'],
+                timeoutMs: $app['config']['control_plane.gateway.timeout_ms'],
+            );
+        });
+
+        $this->app->extend(\App\Domain\Ocpp\OcppGatewayClient::class, function ($inner) {
+            return new \App\Infrastructure\Ocpp\TimingGatewayDecorator($inner);
+        });
+        $this->app->extend(\App\Domain\Ocpp\OcppGatewayClient::class, function ($inner) {
+            return new \App\Infrastructure\Ocpp\LoggingGatewayDecorator($inner);
+        });
+
+        $this->app->bind(\App\Infrastructure\Outbox\OutboxPoller::class, function ($app) {
+            return new \App\Infrastructure\Outbox\OutboxPoller(
+                db:        $app[\Illuminate\Database\ConnectionInterface::class],
+                resolve:   $app->make(\App\Application\Resolver\ResolveGroupAction::class),
+                log:       $app['log'],
+                batchSize: $app['config']['control_plane.outbox.batch_size'],
+            );
+        });
+
+        $this->app->bind(\App\Infrastructure\Reconciler\ReconcilerWorker::class, function ($app) {
+            return new \App\Infrastructure\Reconciler\ReconcilerWorker(
+                db:          $app[\Illuminate\Database\ConnectionInterface::class],
+                tick:        $app->make(\App\Application\Reconciler\ChargerTick::class),
+                log:         $app['log'],
+                workerId:    $app['config']['control_plane.pod_id'] . ':worker',
+                concurrency: $app['config']['control_plane.reconciler.concurrency'],
+            );
+        });
     }
 }
