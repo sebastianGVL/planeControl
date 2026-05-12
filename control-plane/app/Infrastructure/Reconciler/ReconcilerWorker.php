@@ -4,6 +4,7 @@ namespace App\Infrastructure\Reconciler;
 
 use App\Application\Reconciler\ChargerTick;
 use App\Domain\Common\ChargerId;
+use App\Domain\Sharding\ShardOwnership;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -12,6 +13,7 @@ final class ReconcilerWorker
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ChargerTick $tick,
+        private readonly ShardOwnership $shards,
         private readonly LoggerInterface $log,
         private readonly string $workerId,
         private readonly int $concurrency = 50,
@@ -19,16 +21,20 @@ final class ReconcilerWorker
 
     public function tick(): int
     {
-        $claims = $this->db->transaction(function () {
+        $ownedChargerIds = $this->shards->ownedChargerIds();
+        if (empty($ownedChargerIds)) return 0;
+
+        $claims = $this->db->transaction(function () use ($ownedChargerIds) {
             $rows = $this->db->select(<<<SQL
                 SELECT charger_id
                 FROM charger_work_queue
                 WHERE claimed_at IS NULL
                   AND (next_attempt_at IS NULL OR next_attempt_at <= now())
+                  AND charger_id = ANY(?::uuid[])
                 ORDER BY enqueued_at
                 FOR UPDATE SKIP LOCKED
                 LIMIT ?
-            SQL, [$this->concurrency]);
+            SQL, ['{' . implode(',', $ownedChargerIds) . '}', $this->concurrency]);
 
             if (empty($rows)) return [];
 

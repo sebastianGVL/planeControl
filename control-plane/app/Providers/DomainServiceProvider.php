@@ -124,6 +124,7 @@ final class DomainServiceProvider extends ServiceProvider
             return new \App\Infrastructure\Reconciler\ReconcilerWorker(
                 db:          $app[\Illuminate\Database\ConnectionInterface::class],
                 tick:        $app->make(\App\Application\Reconciler\ChargerTick::class),
+                shards:      $app->make(\App\Domain\Sharding\ShardOwnership::class),
                 log:         $app['log'],
                 workerId:    $app['config']['control_plane.pod_id'] . ':worker',
                 concurrency: $app['config']['control_plane.reconciler.concurrency'],
