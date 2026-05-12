@@ -89,5 +89,14 @@ final class DomainServiceProvider extends ServiceProvider
         $this->app->extend(\App\Domain\Ocpp\OcppGatewayClient::class, function ($inner) {
             return new \App\Infrastructure\Ocpp\LoggingGatewayDecorator($inner);
         });
+
+        $this->app->bind(\App\Infrastructure\Outbox\OutboxPoller::class, function ($app) {
+            return new \App\Infrastructure\Outbox\OutboxPoller(
+                db:        $app[\Illuminate\Database\ConnectionInterface::class],
+                resolve:   $app->make(\App\Application\Resolver\ResolveGroupAction::class),
+                log:       $app['log'],
+                batchSize: $app['config']['control_plane.outbox.batch_size'],
+            );
+        });
     }
 }
