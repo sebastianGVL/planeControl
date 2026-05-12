@@ -68,5 +68,16 @@ final class DomainServiceProvider extends ServiceProvider
             new NotSuperseded(),
             new WithinEffectiveWindow(),
         ]));
+
+        $this->app->singleton(\App\Domain\Reconciler\BackoffPolicy::class, function ($app) {
+            return new \App\Domain\Reconciler\ExponentialBackoffPolicy(
+                startMs: $app['config']['control_plane.backoff.start_ms'],
+                capMs:   $app['config']['control_plane.backoff.cap_ms'],
+            );
+        });
+
+        // Temporary OcppGatewayClient binding (replaced by HttpOcppGatewayClient in Task 11).
+        $this->app->bind(\App\Domain\Ocpp\OcppGatewayClient::class,
+            \App\Infrastructure\Ocpp\InMemoryFakeOcppGatewayClient::class);
     }
 }
