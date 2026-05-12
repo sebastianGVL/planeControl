@@ -98,4 +98,20 @@ final class SmokeTest extends TestCase
     {
         $this->get('/system')->assertStatus(200)->assertSee('System state')->assertSee('Outbox events');
     }
+
+    public function test_pump_all_returns_redirect_with_flash(): void
+    {
+        $resp = $this->post('/pump/all');
+        $resp->assertRedirect()->assertSessionHas('success');
+    }
+
+    public function test_pump_outbox_returns_redirect(): void
+    {
+        $this->post('/pump/outbox')->assertRedirect()->assertSessionHas('success');
+    }
+
+    public function test_pump_invalid_target_returns_404(): void
+    {
+        $this->post('/pump/nope')->assertStatus(404);
+    }
 }
