@@ -13,6 +13,7 @@ Route::prefix('v1')->group(function () {
 
     // Chargers
     Route::post('/groups/{group}/chargers',   [ChargersController::class, 'store']);
+    Route::get('/groups/{group}/chargers',    [ChargersController::class, 'index']);
 
     // Rules
     Route::post('/groups/{group}/rules',      [RulesController::class, 'store']);
