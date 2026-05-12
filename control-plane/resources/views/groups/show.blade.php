@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Group: ' . $g->name" :auto-refresh="2">
+<x-layouts.app :title="'Group: ' . $g->name">
     <div class="flex items-center justify-between mb-4">
         <div>
             <a href="{{ route('groups.index') }}" class="text-sm text-blue-600 hover:underline">← Groups</a>
@@ -138,6 +138,40 @@
                     </tr>
                 @empty
                     <tr><td colspan="7" class="py-4 px-4 text-slate-500">No active rules. Click "+ Add rule" above.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
+
+    <section class="bg-white rounded shadow-sm overflow-hidden mb-6">
+        <h2 class="text-base font-semibold p-4 pb-2">Recently finalized rules ({{ count($finalized) }})</h2>
+        <table class="w-full text-sm">
+            <thead class="text-left text-xs uppercase text-slate-500 bg-slate-50">
+                <tr>
+                    <th class="py-2 px-4">Priority</th>
+                    <th class="py-2 px-4">Source</th>
+                    <th class="py-2 px-4">Type</th>
+                    <th class="py-2 px-4">Status</th>
+                    <th class="py-2 px-4">Superseded at</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                @forelse ($finalized as $r)
+                    <tr>
+                        <td class="py-2 px-4 font-mono">{{ $r->priority }}</td>
+                        <td class="py-2 px-4">{{ $r->source }}</td>
+                        <td class="py-2 px-4">{{ $r->type }}</td>
+                        <td class="py-2 px-4">
+                            @if ($r->supersede_reason === 'expired')
+                                <span class="inline-block px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-xs" title="reached natural end-of-life">Finished</span>
+                            @else
+                                <span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-xs" title="{{ $r->supersede_reason }}">Terminated ({{ $r->supersede_reason ?: 'unknown' }})</span>
+                            @endif
+                        </td>
+                        <td class="py-2 px-4 text-xs text-slate-500">{{ $r->superseded_at }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="py-3 px-4 text-slate-500">No finalized rules yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

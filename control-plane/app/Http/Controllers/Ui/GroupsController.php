@@ -82,7 +82,14 @@ final class GroupsController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return view('groups.show', compact('g', 'statuses', 'rules'));
+        $finalized = DB::table('rules')
+            ->where('group_id', $g->id->uuid)
+            ->whereNotNull('superseded_at')
+            ->orderByDesc('superseded_at')
+            ->limit(10)
+            ->get();
+
+        return view('groups.show', compact('g', 'statuses', 'rules', 'finalized'));
     }
 
     public function destroy(string $group, GroupRepository $groups): RedirectResponse

@@ -15,6 +15,7 @@
         {!! $field('Effective from',  $r->effectiveFrom ? $r->effectiveFrom->toIso8601String() : '—') !!}
         {!! $field('Effective until', $r->effectiveUntil ? $r->effectiveUntil->toIso8601String() : '—') !!}
         {!! $field('Superseded at',   $r->supersededAt ? $r->supersededAt->toIso8601String() : '—') !!}
+        {!! $field('Supersede reason', $r->supersedeReason ?? '—') !!}
         {!! $field('Paused by',       $r->pausedBy ?? '—') !!}
         {!! $field('Pause reason',    $r->pauseReason ?? '—') !!}
         {!! $field('Created at',      $r->createdAt->toIso8601String()) !!}
