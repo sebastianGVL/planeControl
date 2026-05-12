@@ -5,6 +5,7 @@ namespace Tests\Acceptance;
 use App\Infrastructure\Audit\BufferedAuditWriter;
 use App\Infrastructure\Outbox\OutboxPoller;
 use App\Infrastructure\Reconciler\ReconcilerWorker;
+use App\Infrastructure\Scheduler\SchedulerSweeper;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -27,6 +28,23 @@ abstract class AcceptanceTestCase extends TestCase
             $this->app->make(OutboxPoller::class)->tick();
             $this->app->make(ReconcilerWorker::class)->tick();
             $this->app->make(BufferedAuditWriter::class)->flush();
+        }
+    }
+
+    protected function pumpScheduler(int $cycles = 1): void
+    {
+        for ($i = 0; $i < $cycles; $i++) {
+            $this->app->make(SchedulerSweeper::class)->tick();
+        }
+    }
+
+    protected function pumpAllDaemons(int $cycles = 1): void
+    {
+        for ($i = 0; $i < $cycles; $i++) {
+            $this->app->make(SchedulerSweeper::class)->tick();
+            $this->app->make(\App\Infrastructure\Outbox\OutboxPoller::class)->tick();
+            $this->app->make(\App\Infrastructure\Reconciler\ReconcilerWorker::class)->tick();
+            $this->app->make(\App\Infrastructure\Audit\BufferedAuditWriter::class)->flush();
         }
     }
 
