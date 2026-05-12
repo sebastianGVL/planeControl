@@ -13,7 +13,7 @@ final class HttpOcppGatewayClientTest extends TestCase
     public function test_success_returns_set_limit_result(): void
     {
         Http::fake([
-            'http://gateway/v1/set-limit' => Http::response([
+            'http://gateway/api/v1/set-limit' => Http::response([
                 'confirmed_amperes' => 20,
                 'duration_ms'       => 142,
             ], 200),
@@ -26,7 +26,7 @@ final class HttpOcppGatewayClientTest extends TestCase
         $this->assertSame(142, $result->durationMs);
 
         Http::assertSent(function ($req) {
-            return $req->url() === 'http://gateway/v1/set-limit'
+            return $req->url() === 'http://gateway/api/v1/set-limit'
                 && $req->method() === 'POST'
                 && $req['charger_external_id'] === 'OCPP-001'
                 && $req['amperes'] === 20
@@ -37,7 +37,7 @@ final class HttpOcppGatewayClientTest extends TestCase
     public function test_4xx_response_throws_gateway_exception(): void
     {
         Http::fake([
-            'http://gateway/v1/set-limit' => Http::response(['error' => 'bad request'], 400),
+            'http://gateway/api/v1/set-limit' => Http::response(['error' => 'bad request'], 400),
         ]);
 
         $this->expectException(GatewayException::class);
@@ -48,7 +48,7 @@ final class HttpOcppGatewayClientTest extends TestCase
     public function test_5xx_response_throws_gateway_exception(): void
     {
         Http::fake([
-            'http://gateway/v1/set-limit' => Http::response('upstream down', 500),
+            'http://gateway/api/v1/set-limit' => Http::response('upstream down', 500),
         ]);
 
         $this->expectException(GatewayException::class);
