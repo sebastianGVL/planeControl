@@ -130,9 +130,9 @@ final class InMemoryRuleRepository implements RuleRepository
         );
     }
 
-    public function finalizeExpired(\Carbon\CarbonImmutable $now): int
+    public function finalizeExpired(\Carbon\CarbonImmutable $now): array
     {
-        $count = 0;
+        $groupIds = [];
         foreach ($this->byId as $id => $r) {
             if ($r->supersededAt !== null) continue;
 
@@ -158,9 +158,9 @@ final class InMemoryRuleRepository implements RuleRepository
                     pausedBy: $r->pausedBy, pauseReason: $r->pauseReason, pausedUntil: $r->pausedUntil,
                     createdAt: $r->createdAt, updatedAt: $now,
                 );
-                $count++;
+                $groupIds[$r->groupId->uuid] = true;
             }
         }
-        return $count;
+        return array_keys($groupIds);
     }
 }

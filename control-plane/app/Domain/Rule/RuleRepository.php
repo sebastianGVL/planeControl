@@ -64,7 +64,8 @@ interface RuleRepository
      * Stamps superseded_at and supersede_reason='expired'.
      * Idempotent: rules already superseded are not touched.
      *
-     * @return int number of rules finalized
+     * @return string[] distinct group UUIDs that had at least one rule finalized;
+     *   callers should re-resolve each so desired_state drops the now-ineligible rule.
      */
-    public function finalizeExpired(CarbonImmutable $now): int;
+    public function finalizeExpired(CarbonImmutable $now): array;
 }

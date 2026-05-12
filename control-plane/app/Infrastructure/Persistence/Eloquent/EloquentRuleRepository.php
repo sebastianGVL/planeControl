@@ -125,11 +125,12 @@ final class EloquentRuleRepository implements RuleRepository
         ]);
     }
 
-    public function finalizeExpired(CarbonImmutable $now): int
+    public function finalizeExpired(CarbonImmutable $now): array
     {
         // One SQL statement: mark all rules whose effective_until passed OR
-        // whose scheduled_cap last period ended.
-        return \Illuminate\Support\Facades\DB::update(<<<SQL
+        // whose scheduled_cap last period ended. RETURNING gives us the affected
+        // group_ids so the caller can re-resolve.
+        $rows = \Illuminate\Support\Facades\DB::select(<<<SQL
             UPDATE rules
             SET superseded_at = ?,
                 supersede_reason = 'expired',
@@ -146,7 +147,10 @@ final class EloquentRuleRepository implements RuleRepository
                       ) <= ?
                   )
               )
+            RETURNING group_id
         SQL, [$now, $now, $now, $now]);
+
+        return array_values(array_unique(array_map(fn($r) => $r->group_id, $rows)));
     }
 
     private function isUniqueViolation(QueryException $e): bool

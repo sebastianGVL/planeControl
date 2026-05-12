@@ -52,8 +52,6 @@ final class SchedulerSweeper
             return $rows;
         });
 
-        if (empty($touched)) return 0;
-
         $byGroup = [];
         foreach ($touched as $row) {
             $byGroup[$row->group_id] = true;
@@ -81,10 +79,27 @@ final class SchedulerSweeper
             ));
         }
 
-        $this->rules->finalizeExpired(CarbonImmutable::now());
+        // Finalize EVERY tick — markPreviousObsolete sets effective_until without
+        // enqueuing a scheduled_reconciles wake-up, so this is the only path that
+        // catches those naturally-expired rules.
+        $finalizedGroupIds = $this->rules->finalizeExpired($now);
+
+        // Re-resolve groups whose rules were just finalized (other than ones we
+        // already resolved above) so desired_state drops the now-ineligible rule.
+        foreach ($finalizedGroupIds as $gid) {
+            if (isset($byGroup[$gid])) continue;
+            try {
+                $this->resolve->execute(new GroupId($gid));
+            } catch (\Throwable $e) {
+                $this->log->error('scheduler_sweeper:resolve_after_finalize_failed', [
+                    'group_id' => $gid,
+                    'error'    => $e->getMessage(),
+                ]);
+            }
+        }
 
         $this->audit->flush();
 
-        return count($touched);
+        return count($touched) + count($finalizedGroupIds);
     }
 }
