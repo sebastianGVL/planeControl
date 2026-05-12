@@ -66,8 +66,10 @@ final class RulesControllerTest extends TestCase
 
         $response = $this->getJson("/api/v1/rules?group_id=$gid");
         $response->assertStatus(200);
-        $response->assertJsonStructure(['data' => [['id', 'source', 'priority', 'status']]]);
-        $this->assertSame(1, count($response->json('data')));
+        $response->assertJsonStructure([['id', 'source', 'priority', 'status']]);
+        $body = $response->json();
+        $this->assertIsArray($body);
+        $this->assertSame(1, count($body));
     }
 
     public function test_index_excludes_superseded_by_default(): void
@@ -82,10 +84,10 @@ final class RulesControllerTest extends TestCase
             'params' => ['target_charger_id' => $cid, 'amperes' => 8],
         ]);
 
-        $live  = $this->getJson("/api/v1/rules?group_id=$gid")->json('data');
+        $live = $this->getJson("/api/v1/rules?group_id=$gid")->json();
         $this->assertSame(1, count($live));
 
-        $all = $this->getJson("/api/v1/rules?group_id=$gid&include_superseded=1")->json('data');
+        $all = $this->getJson("/api/v1/rules?group_id=$gid&include_superseded=1")->json();
         $this->assertSame(2, count($all));
     }
 

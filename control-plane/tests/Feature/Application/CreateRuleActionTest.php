@@ -122,7 +122,7 @@ final class CreateRuleActionTest extends TestCase
         $this->assertSame(4, $rows);
     }
 
-    public function test_invalid_params_rolls_back_everything(): void
+    public function test_invalid_params_throws_before_transaction_starts(): void
     {
         [$group, $charger] = $this->bootstrapGroupAndCharger();
         $action = $this->app->make(CreateRuleAction::class);
@@ -140,6 +140,49 @@ final class CreateRuleActionTest extends TestCase
         // No rule, no outbox row.
         $this->assertSame(0, DB::table('rules')->count());
         $this->assertSame(0, DB::table('outbox_events')->count());
+    }
+
+    public function test_failure_inside_transaction_rolls_back_rule_and_scheduled_rows(): void
+    {
+        // Bind a fake OutboxRepository that throws on publish().
+        // The transaction order in CreateRuleAction is: supersedeAndInsert →
+        // outbox->publish → scheduler->schedule. By throwing in publish, we
+        // exercise: the rule row has been INSERTed, the outbox row attempt
+        // throws → the whole tx must roll back → no rule, no scheduled rows.
+        $this->app->bind(
+            \App\Domain\State\OutboxRepository::class,
+            fn() => new class implements \App\Domain\State\OutboxRepository {
+                public function publish(string $type, \App\Domain\Common\GroupId $groupId, array $payload): void
+                {
+                    throw new \RuntimeException('simulated outbox failure');
+                }
+            },
+        );
+
+        [$group, $charger] = $this->bootstrapGroupAndCharger();
+        $action = $this->app->make(\App\Application\Actions\CreateRuleAction::class);
+
+        try {
+            $action->execute(new \App\Application\Actions\Inputs\CreateRuleInput(
+                groupId: $group->id->uuid,
+                source: 'partner-x',
+                type: \App\Domain\Rule\RuleType::FixedCap,
+                priority: 800,
+                params: ['target_charger_id' => $charger->id->uuid, 'amperes' => 10],
+                effectiveUntil: \Carbon\CarbonImmutable::parse('2027-01-01T00:00:00+00:00'),
+            ));
+            $this->fail('expected the simulated outbox failure to propagate');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('simulated outbox failure', $e->getMessage());
+        }
+
+        // The whole transaction must have rolled back:
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('rules')->count(),
+            'rule row inserted before the outbox failure must be rolled back');
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('outbox_events')->count(),
+            'no outbox rows should exist after rollback');
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('scheduled_reconciles')->count(),
+            'no scheduled_reconciles rows should exist after rollback');
     }
 
     public function test_rule_persists_normalized_params(): void

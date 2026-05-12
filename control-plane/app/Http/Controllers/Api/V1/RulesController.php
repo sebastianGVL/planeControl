@@ -44,9 +44,9 @@ final class RulesController extends Controller
         $ids = $query->pluck('id')->all();
 
         $hydrated = array_map(fn(string $id) => $rules->byId(new RuleId($id)), $ids);
-        return response()->json([
-            'data' => array_map(fn($r) => RuleResource::make($r)->toArray(request()), $hydrated),
-        ]);
+        return response()->json(
+            array_map(fn($r) => RuleResource::make($r)->toArray(request()), $hydrated),
+        );
     }
 
     public function show(string $rule, RuleRepository $rules): JsonResponse
