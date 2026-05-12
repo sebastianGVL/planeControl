@@ -20,7 +20,7 @@ make test-unit    # pure-PHP unit suite (no DB needed)
 
 ```bash
 make up               # postgres + mock-ocpp-gateway
-make test-acceptance  # runs S1–S5, S8, S9 against the running stack
+make test-acceptance  # runs S1–S10 against the running stack
 ```
 
 Daemons (for live operation):
@@ -29,7 +29,11 @@ Daemons (for live operation):
 cd control-plane
 php artisan outbox:work     # outbox → resolver
 php artisan reconciler:work # work-queue → gateway
+php artisan scheduler:sweep # scheduled_reconciles → resolver
 php artisan audit:flush     # buffered audit → audit_events table
+
+# Run once at pod start to repair drift after a restart:
+php artisan boot:converge
 ```
 
 ## Layout
@@ -39,8 +43,8 @@ php artisan audit:flush     # buffered audit → audit_events table
 
 ## Plan status
 
-- ✅ Plan 1 — Foundation & Domain Core (this commit)
-- ✅ Plan 2 — Persistence, Actions & REST API (this commit)
-- ✅ Plan 3 — Resolution Pipeline & Mock Gateway (this commit)
-- ⏳ Plan 4 — Time-Boundary Scheduling & Cold-Start
+- ✅ Plan 1 — Foundation & Domain Core
+- ✅ Plan 2 — Persistence, Actions & REST API
+- ✅ Plan 3 — Resolution Pipeline & Mock Gateway
+- ✅ Plan 4 — Time-Boundary Scheduling & Cold-Start (this commit)
 - ⏳ Plan 5 — Horizontal Sharding
