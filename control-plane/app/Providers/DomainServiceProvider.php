@@ -90,6 +90,18 @@ final class DomainServiceProvider extends ServiceProvider
             return new \App\Infrastructure\Ocpp\LoggingGatewayDecorator($inner);
         });
 
+        $this->app->singleton(\App\Domain\Sharding\ShardOwnership::class, function ($app) {
+            if ($app['config']['control_plane.single_pod']) {
+                return new \App\Domain\Sharding\AllShardsOwnership(
+                    shardCount: (int) $app['config']['control_plane.shard_count'],
+                );
+            }
+            return new \App\Infrastructure\Sharding\LeaseBasedShardOwnership(
+                podId:      $app['config']['control_plane.pod_id'],
+                shardCount: (int) $app['config']['control_plane.shard_count'],
+            );
+        });
+
         $this->app->bind(\App\Infrastructure\Sharding\ShardClaimer::class, function ($app) {
             return new \App\Infrastructure\Sharding\ShardClaimer(
                 podId:           $app['config']['control_plane.pod_id'],
@@ -102,6 +114,7 @@ final class DomainServiceProvider extends ServiceProvider
             return new \App\Infrastructure\Outbox\OutboxPoller(
                 db:        $app[\Illuminate\Database\ConnectionInterface::class],
                 resolve:   $app->make(\App\Application\Resolver\ResolveGroupAction::class),
+                shards:    $app->make(\App\Domain\Sharding\ShardOwnership::class),
                 log:       $app['log'],
                 batchSize: $app['config']['control_plane.outbox.batch_size'],
             );
