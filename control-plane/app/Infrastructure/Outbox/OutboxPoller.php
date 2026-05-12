@@ -4,6 +4,7 @@ namespace App\Infrastructure\Outbox;
 
 use App\Application\Resolver\ResolveGroupAction;
 use App\Domain\Common\GroupId;
+use App\Domain\Sharding\ShardOwnership;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -12,21 +13,26 @@ final class OutboxPoller
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ResolveGroupAction $resolve,
+        private readonly ShardOwnership $shards,
         private readonly LoggerInterface $log,
         private readonly int $batchSize = 100,
     ) {}
 
     public function tick(): int
     {
-        $touchedGroups = $this->db->transaction(function () {
+        $ownedGroupIds = $this->shards->ownedGroupIds();
+        if (empty($ownedGroupIds)) return 0;
+
+        $touched = $this->db->transaction(function () use ($ownedGroupIds) {
             $rows = $this->db->select(<<<SQL
                 SELECT id, group_id
                 FROM outbox_events
                 WHERE processed_at IS NULL
+                  AND group_id = ANY(?::uuid[])
                 ORDER BY id
                 FOR UPDATE SKIP LOCKED
                 LIMIT ?
-            SQL, [$this->batchSize]);
+            SQL, ['{' . implode(',', $ownedGroupIds) . '}', $this->batchSize]);
 
             if (empty($rows)) return [];
 
@@ -38,10 +44,10 @@ final class OutboxPoller
             return $rows;
         });
 
-        if (empty($touchedGroups)) return 0;
+        if (empty($touched)) return 0;
 
         $byGroup = [];
-        foreach ($touchedGroups as $row) {
+        foreach ($touched as $row) {
             $byGroup[$row->group_id] = true;
         }
         foreach (array_keys($byGroup) as $gid) {
@@ -55,6 +61,6 @@ final class OutboxPoller
             }
         }
 
-        return count($touchedGroups);
+        return count($touched);
     }
 }
