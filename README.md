@@ -24,7 +24,7 @@ make test-unit    # pure-PHP unit suite (no DB needed)
 ## Plan status
 
 - ✅ Plan 1 — Foundation & Domain Core (this commit)
-- ⏳ Plan 2 — Persistence, Actions & REST API
+- ✅ Plan 2 — Persistence, Actions & REST API (this commit)
 - ⏳ Plan 3 — Resolution Pipeline & Mock Gateway
 - ⏳ Plan 4 — Time-Boundary Scheduling & Cold-Start
 - ⏳ Plan 5 — Horizontal Sharding

@@ -1,4 +1,4 @@
-.PHONY: up down logs ps fresh migrate test test-unit test-feature test-acceptance
+.PHONY: up down logs ps fresh migrate test test-db test-unit test-feature test-acceptance
 
 up:
 	docker compose up -d postgres
@@ -26,7 +26,11 @@ test: test-unit
 test-unit:
 	cd control-plane && vendor/bin/phpunit --testsuite=Unit
 
-test-feature: up
+test-db: up
+	@docker compose exec -T postgres psql -U control_plane -d control_plane \
+	  -c "CREATE DATABASE control_plane_test" 2>&1 | grep -E '(CREATE|already)' || true
+
+test-feature: test-db
 	cd control-plane && vendor/bin/phpunit --testsuite=Feature
 
 test-acceptance: up
