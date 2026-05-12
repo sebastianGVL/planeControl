@@ -76,8 +76,11 @@ final class DomainServiceProvider extends ServiceProvider
             );
         });
 
-        // Temporary OcppGatewayClient binding (replaced by HttpOcppGatewayClient in Task 11).
-        $this->app->bind(\App\Domain\Ocpp\OcppGatewayClient::class,
-            \App\Infrastructure\Ocpp\InMemoryFakeOcppGatewayClient::class);
+        $this->app->bind(\App\Domain\Ocpp\OcppGatewayClient::class, function ($app) {
+            return new \App\Infrastructure\Ocpp\HttpOcppGatewayClient(
+                baseUrl: $app['config']['control_plane.gateway.base_url'],
+                timeoutMs: $app['config']['control_plane.gateway.timeout_ms'],
+            );
+        });
     }
 }
