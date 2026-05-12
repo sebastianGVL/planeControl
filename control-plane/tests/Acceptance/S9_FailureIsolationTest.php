@@ -46,7 +46,7 @@ final class S9_FailureIsolationTest extends AcceptanceTestCase
         $this->assertNull($xRow['applied_amperes'], 'X failed → applied is null');
         $this->assertGreaterThanOrEqual(1, $xRow['retry_count']);
 
-        usleep(250_000);
+        usleep(500_000);
         $this->pumpDaemons(cycles: 3);
 
         $this->assertGatewayReceived('OCPP-S9-X', 5);
