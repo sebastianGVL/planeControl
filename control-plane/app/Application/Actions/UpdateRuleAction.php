@@ -3,11 +3,14 @@
 namespace App\Application\Actions;
 
 use App\Application\Actions\Inputs\UpdateRuleInput;
+use App\Domain\Common\ChargerId;
 use App\Domain\Common\Clock;
 use App\Domain\Common\RuleId;
 use App\Domain\Rule\Rule;
 use App\Domain\Rule\RuleRepository;
 use App\Domain\Rule\RuleStrategyRegistry;
+use App\Domain\State\AuditEvent;
+use App\Domain\State\AuditWriter;
 use App\Domain\State\OutboxRepository;
 use App\Domain\State\ScheduledReconcileRepository;
 use Illuminate\Database\ConnectionInterface;
@@ -21,6 +24,7 @@ final readonly class UpdateRuleAction
         private OutboxRepository $outbox,
         private ScheduledReconcileRepository $scheduler,
         private Clock $clock,
+        private AuditWriter $audit,
     ) {}
 
     public function execute(UpdateRuleInput $in): Rule
@@ -51,7 +55,7 @@ final readonly class UpdateRuleAction
             updatedAt: $this->clock->now(),
         );
 
-        return $this->db->transaction(function () use ($updated, $existing) {
+        $updated = $this->db->transaction(function () use ($updated, $existing) {
             $this->rules->update($updated);
 
             $this->outbox->publish('rule_changed', $updated->groupId, [
@@ -78,5 +82,21 @@ final readonly class UpdateRuleAction
 
             return $updated;
         });
+
+        $this->audit->record(new AuditEvent(
+            type: 'rule_updated',
+            chargerId: isset($updated->params['target_charger_id'])
+                ? new ChargerId($updated->params['target_charger_id'])
+                : null,
+            groupId: $updated->groupId,
+            ruleId: $updated->id,
+            payload: [
+                'priority_to'        => $updated->priority,
+                'effective_until_to' => $updated->effectiveUntil?->toIso8601String(),
+            ],
+            occurredAt: $updated->updatedAt,
+        ));
+
+        return $updated;
     }
 }

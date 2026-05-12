@@ -21,5 +21,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         JsonResource::withoutWrapping();
+
+        $this->app->terminating(function () {
+            if ($this->app->resolved(\App\Infrastructure\Audit\BufferedAuditWriter::class)) {
+                $this->app->make(\App\Infrastructure\Audit\BufferedAuditWriter::class)->flush();
+            }
+        });
     }
 }

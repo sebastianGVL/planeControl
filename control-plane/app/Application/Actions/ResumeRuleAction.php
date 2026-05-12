@@ -7,6 +7,8 @@ use App\Domain\Common\RuleId;
 use App\Domain\Rule\Rule;
 use App\Domain\Rule\RuleRepository;
 use App\Domain\Rule\RuleStatus;
+use App\Domain\State\AuditEvent;
+use App\Domain\State\AuditWriter;
 use App\Domain\State\OutboxRepository;
 use Illuminate\Database\ConnectionInterface;
 
@@ -17,6 +19,7 @@ final readonly class ResumeRuleAction
         private RuleRepository $rules,
         private OutboxRepository $outbox,
         private Clock $clock,
+        private AuditWriter $audit,
     ) {}
 
     public function execute(RuleId $id): Rule
@@ -27,7 +30,7 @@ final readonly class ResumeRuleAction
             return $existing;
         }
 
-        return $this->db->transaction(function () use ($existing) {
+        $resumed = $this->db->transaction(function () use ($existing) {
             $now = $this->clock->now();
             $this->rules->setStatus(
                 $existing->id, RuleStatus::Active,
@@ -39,5 +42,16 @@ final readonly class ResumeRuleAction
             ]);
             return $this->rules->byId($existing->id);
         });
+
+        $this->audit->record(new AuditEvent(
+            type: 'rule_resumed',
+            chargerId: null,
+            groupId: $resumed->groupId,
+            ruleId: $resumed->id,
+            payload: [],
+            occurredAt: $this->clock->now(),
+        ));
+
+        return $resumed;
     }
 }

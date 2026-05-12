@@ -5,6 +5,7 @@ namespace App\Infrastructure\Outbox;
 use App\Application\Resolver\ResolveGroupAction;
 use App\Domain\Common\GroupId;
 use App\Domain\Sharding\ShardOwnership;
+use App\Infrastructure\Audit\BufferedAuditWriter;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -15,6 +16,7 @@ final class OutboxPoller
         private readonly ResolveGroupAction $resolve,
         private readonly ShardOwnership $shards,
         private readonly LoggerInterface $log,
+        private readonly BufferedAuditWriter $audit,
         private readonly int $batchSize = 100,
     ) {}
 
@@ -60,6 +62,8 @@ final class OutboxPoller
                 ]);
             }
         }
+
+        $this->audit->flush();
 
         return count($touched);
     }

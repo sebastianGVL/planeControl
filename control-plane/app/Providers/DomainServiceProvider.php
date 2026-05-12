@@ -116,6 +116,7 @@ final class DomainServiceProvider extends ServiceProvider
                 resolve:   $app->make(\App\Application\Resolver\ResolveGroupAction::class),
                 shards:    $app->make(\App\Domain\Sharding\ShardOwnership::class),
                 log:       $app['log'],
+                audit:     $app->make(\App\Infrastructure\Audit\BufferedAuditWriter::class),
                 batchSize: $app['config']['control_plane.outbox.batch_size'],
             );
         });
@@ -127,6 +128,7 @@ final class DomainServiceProvider extends ServiceProvider
                 shards:      $app->make(\App\Domain\Sharding\ShardOwnership::class),
                 log:         $app['log'],
                 workerId:    $app['config']['control_plane.pod_id'] . ':worker',
+                audit:       $app->make(\App\Infrastructure\Audit\BufferedAuditWriter::class),
                 concurrency: $app['config']['control_plane.reconciler.concurrency'],
             );
         });
@@ -138,6 +140,7 @@ final class DomainServiceProvider extends ServiceProvider
                 shards:    $app->make(\App\Domain\Sharding\ShardOwnership::class),
                 log:       $app['log'],
                 rules:     $app->make(\App\Domain\Rule\RuleRepository::class),
+                audit:     $app->make(\App\Infrastructure\Audit\BufferedAuditWriter::class),
                 batchSize: $app['config']['control_plane.scheduler.batch_size'],
             );
         });

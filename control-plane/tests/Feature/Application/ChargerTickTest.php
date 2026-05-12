@@ -119,7 +119,10 @@ final class ChargerTickTest extends TestCase
         $this->app->make(ChargerTick::class)->execute($c->id);
         $this->app->make(\App\Infrastructure\Audit\BufferedAuditWriter::class)->flush();
 
-        $row = DB::table('audit_events')->where('charger_id', $c->id->uuid)->first();
+        $row = DB::table('audit_events')
+            ->where('charger_id', $c->id->uuid)
+            ->where('type', 'apply_attempted')
+            ->first();
         $this->assertNotNull($row);
         $this->assertSame('apply_attempted', $row->type);
         $payload = json_decode($row->payload, true);
@@ -135,7 +138,10 @@ final class ChargerTickTest extends TestCase
         $this->app->make(ChargerTick::class)->execute($c->id);
         $this->app->make(\App\Infrastructure\Audit\BufferedAuditWriter::class)->flush();
 
-        $row = DB::table('audit_events')->where('charger_id', $c->id->uuid)->first();
+        $row = DB::table('audit_events')
+            ->where('charger_id', $c->id->uuid)
+            ->where('type', 'apply_attempted')
+            ->first();
         $this->assertNotNull($row);
         $payload = json_decode($row->payload, true);
         $this->assertFalse($payload['ok']);

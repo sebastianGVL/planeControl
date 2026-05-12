@@ -3,12 +3,15 @@
 namespace App\Application\Actions;
 
 use App\Application\Actions\Inputs\CreateRuleInput;
+use App\Domain\Common\ChargerId;
 use App\Domain\Common\Clock;
 use App\Domain\Common\GroupId;
 use App\Domain\Common\RuleId;
 use App\Domain\Rule\Rule;
 use App\Domain\Rule\RuleRepository;
 use App\Domain\Rule\RuleStrategyRegistry;
+use App\Domain\State\AuditEvent;
+use App\Domain\State\AuditWriter;
 use App\Domain\State\OutboxRepository;
 use App\Domain\State\ScheduledReconcileRepository;
 use Illuminate\Database\ConnectionInterface;
@@ -22,6 +25,7 @@ final readonly class CreateRuleAction
         private OutboxRepository $outbox,
         private ScheduledReconcileRepository $scheduler,
         private Clock $clock,
+        private AuditWriter $audit,
     ) {}
 
     public function execute(CreateRuleInput $in): Rule
@@ -43,7 +47,7 @@ final readonly class CreateRuleAction
             now: $this->clock->now(),
         );
 
-        return $this->db->transaction(function () use ($rule) {
+        $rule = $this->db->transaction(function () use ($rule) {
             // 2) supersede-then-insert atomically (§6.2)
             $this->rules->supersedeAndInsert($rule);
             $this->rules->markPreviousObsolete($rule);
@@ -76,5 +80,22 @@ final readonly class CreateRuleAction
 
             return $rule;
         });
+
+        $this->audit->record(new AuditEvent(
+            type: 'rule_created',
+            chargerId: isset($rule->params['target_charger_id'])
+                ? new ChargerId($rule->params['target_charger_id'])
+                : null,
+            groupId: $rule->groupId,
+            ruleId: $rule->id,
+            payload: [
+                'type'     => $rule->type->value,
+                'source'   => $rule->source,
+                'priority' => $rule->priority,
+            ],
+            occurredAt: $rule->createdAt,
+        ));
+
+        return $rule;
     }
 }

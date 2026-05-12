@@ -4,8 +4,12 @@ namespace App\Infrastructure\Scheduler;
 
 use App\Application\Resolver\ResolveGroupAction;
 use App\Domain\Common\GroupId;
+use App\Domain\Common\RuleId;
 use App\Domain\Rule\RuleRepository;
 use App\Domain\Sharding\ShardOwnership;
+use App\Domain\State\AuditEvent;
+use App\Infrastructure\Audit\BufferedAuditWriter;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -17,6 +21,7 @@ final class SchedulerSweeper
         private readonly ShardOwnership $shards,
         private readonly LoggerInterface $log,
         private readonly RuleRepository $rules,
+        private readonly BufferedAuditWriter $audit,
         private readonly int $batchSize = 100,
     ) {}
 
@@ -27,7 +32,7 @@ final class SchedulerSweeper
 
         $touched = $this->db->transaction(function () use ($ownedGroupIds) {
             $rows = $this->db->select(<<<SQL
-                SELECT id, group_id
+                SELECT id, group_id, reason, source_rule_id
                 FROM scheduled_reconciles
                 WHERE fired_at IS NULL
                   AND fire_at <= now()
@@ -64,7 +69,21 @@ final class SchedulerSweeper
             }
         }
 
-        $this->rules->finalizeExpired(\Carbon\CarbonImmutable::now());
+        $now = CarbonImmutable::now();
+        foreach ($touched as $row) {
+            $this->audit->record(new AuditEvent(
+                type: 'scheduled_reconcile_fired',
+                chargerId: null,
+                groupId: new GroupId($row->group_id),
+                ruleId: $row->source_rule_id ? new RuleId($row->source_rule_id) : null,
+                payload: ['reason' => $row->reason],
+                occurredAt: $now,
+            ));
+        }
+
+        $this->rules->finalizeExpired(CarbonImmutable::now());
+
+        $this->audit->flush();
 
         return count($touched);
     }

@@ -5,6 +5,7 @@ namespace App\Infrastructure\Reconciler;
 use App\Application\Reconciler\ChargerTick;
 use App\Domain\Common\ChargerId;
 use App\Domain\Sharding\ShardOwnership;
+use App\Infrastructure\Audit\BufferedAuditWriter;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -16,6 +17,7 @@ final class ReconcilerWorker
         private readonly ShardOwnership $shards,
         private readonly LoggerInterface $log,
         private readonly string $workerId,
+        private readonly BufferedAuditWriter $audit,
         private readonly int $concurrency = 50,
     ) {}
 
@@ -61,6 +63,8 @@ final class ReconcilerWorker
                 $this->finalize($claim->charger_id);
             }
         }
+
+        $this->audit->flush();
 
         return count($claims);
     }
