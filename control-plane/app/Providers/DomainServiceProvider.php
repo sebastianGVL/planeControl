@@ -42,6 +42,14 @@ final class DomainServiceProvider extends ServiceProvider
         $this->app->bind(\App\Domain\State\DesiredStateRepository::class,      \App\Infrastructure\Persistence\Eloquent\EloquentDesiredStateRepository::class);
         $this->app->bind(\App\Domain\State\AppliedStateRepository::class,      \App\Infrastructure\Persistence\Eloquent\EloquentAppliedStateRepository::class);
         $this->app->bind(\App\Domain\State\WorkQueueRepository::class,         \App\Infrastructure\Persistence\Eloquent\EloquentWorkQueueRepository::class);
+        $this->app->singleton(\App\Domain\State\AuditWriter::class, function ($app) {
+            return new \App\Infrastructure\Audit\BufferedAuditWriter(
+                maxBuffer: $app['config']['control_plane.audit.buffer_size'],
+            );
+        });
+        $this->app->singleton(\App\Infrastructure\Audit\BufferedAuditWriter::class, function ($app) {
+            return $app->make(\App\Domain\State\AuditWriter::class);
+        });
 
         // Strategy pattern — type → strategy. Factory + Open/Closed point.
         $this->app->singleton(RuleStrategyRegistry::class, function () {
