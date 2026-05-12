@@ -87,6 +87,19 @@ final class ScheduledCapStrategyTest extends TestCase
         $this->assertSame(7, $ctx->result()->get($a->id)->amperes->value);
     }
 
+    public function test_validates_rejects_overlapping_periods(): void
+    {
+        $cid = \App\Domain\Common\ChargerId::generate()->uuid;
+        $this->expectException(InvalidRuleParamsException::class);
+        (new ScheduledCapStrategy())->validateParams([
+            'target_charger_id' => $cid,
+            'periods' => [
+                ['from' => '2026-05-11T08:00:00+00:00', 'to' => '2026-05-11T11:00:00+00:00', 'amperes' => 3],
+                ['from' => '2026-05-11T10:00:00+00:00', 'to' => '2026-05-11T12:00:00+00:00', 'amperes' => 5],
+            ],
+        ]);
+    }
+
     public function test_time_boundaries_yields_every_from_and_to(): void
     {
         $rule = Make::rule(Make::group(100)->id, RuleType::ScheduledCap, 500, [

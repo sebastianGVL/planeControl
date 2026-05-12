@@ -39,7 +39,7 @@ return new class extends Migration {
         DB::statement('
             CREATE INDEX rules_active_by_group
             ON rules (group_id, priority DESC, created_at DESC)
-            WHERE superseded_at IS NULL AND status = \'active\'
+            WHERE superseded_at IS NULL
         ');
     }
 

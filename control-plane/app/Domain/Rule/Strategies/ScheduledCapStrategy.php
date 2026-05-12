@@ -38,11 +38,21 @@ final class ScheduledCapStrategy implements RuleStrategy
                 if (!is_int($p['amperes']) || $p['amperes'] < 0) $errors["periods.$i.amperes"] = 'must be non-negative integer';
             }
         }
+        // Per-period validation: if any failed, throw before checking overlap (overlap check needs valid periods).
         if ($errors) throw new InvalidRuleParamsException('Invalid scheduled_cap params', $errors);
 
         // Normalize: sort periods by 'from'.
         $periods = $params['periods'];
         usort($periods, fn($a, $b) => strcmp($a['from'], $b['from']));
+
+        // Overlap check: with periods now sorted by from, each period's `to` must be <= next period's `from`.
+        for ($i = 0; $i < count($periods) - 1; $i++) {
+            if (strcmp($periods[$i]['to'], $periods[$i + 1]['from']) > 0) {
+                $errors["periods.$i"] = 'overlaps with periods.' . ($i + 1);
+            }
+        }
+        if ($errors) throw new InvalidRuleParamsException('Invalid scheduled_cap params', $errors);
+
         return [
             'target_charger_id' => $params['target_charger_id'],
             'periods' => $periods,
