@@ -48,9 +48,45 @@ final class ShardClaimer
             ->count();
 
         $deficit = $target - $currentlyOwned;
-        if ($deficit <= 0) return;
 
-        // 3. Claim free or expired shards.
+        // 3a. Shed surplus shards when this pod is over-allocated.
+        if ($deficit < 0) {
+            $toRelease = DB::table('shard_leases')
+                ->where('owner_pod', $this->podId)
+                ->where('expires_at', '>', $now)
+                ->orderByDesc('shard_id')
+                ->limit(-$deficit)
+                ->pluck('shard_id');
+
+            DB::table('shard_leases')
+                ->whereIn('shard_id', $toRelease)
+                ->where('owner_pod', $this->podId)
+                ->delete();
+
+            return;
+        }
+
+        if ($deficit === 0) return;
+
+        // 3b. Evict excess shards from over-allocated peers to make room.
+        DB::statement(<<<SQL
+            DELETE FROM shard_leases
+            WHERE shard_id IN (
+                SELECT l.shard_id
+                FROM shard_leases l
+                WHERE l.owner_pod <> ?
+                  AND l.expires_at > now()
+                  AND (
+                    SELECT COUNT(*) FROM shard_leases l2
+                    WHERE l2.owner_pod = l.owner_pod
+                      AND l2.expires_at > now()
+                  ) > ?
+                ORDER BY l.shard_id DESC
+                LIMIT ?
+            )
+        SQL, [$this->podId, $target, $deficit]);
+
+        // 3c. Claim free or expired shards.
         DB::statement(<<<SQL
             WITH candidate_shards AS (
                 SELECT s.shard_id
