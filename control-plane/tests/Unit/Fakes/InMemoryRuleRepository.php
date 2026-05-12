@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Tests\Fakes;
+
+use App\Domain\Common\GroupId;
+use App\Domain\Common\RuleId;
+use App\Domain\Rule\Rule;
+use App\Domain\Rule\RuleNotFoundException;
+use App\Domain\Rule\RuleRepository;
+use App\Domain\Rule\RuleStatus;
+use App\Domain\Rule\SupersedeResult;
+use Carbon\CarbonImmutable;
+
+final class InMemoryRuleRepository implements RuleRepository
+{
+    /** @var array<string, Rule> ruleId.uuid => Rule */
+    private array $byId = [];
+
+    public function activeForGroup(GroupId $g): array
+    {
+        $rules = array_values(array_filter(
+            $this->byId,
+            fn(Rule $r) => $r->groupId->equals($g) && $r->supersededAt === null,
+        ));
+        // §5.3 step 2: DESC priority, DESC created_at.
+        usort($rules, function (Rule $a, Rule $b) {
+            return $b->priority <=> $a->priority
+                ?: $b->createdAt <=> $a->createdAt;
+        });
+        return $rules;
+    }
+
+    public function byId(RuleId $id): Rule
+    {
+        if (!isset($this->byId[$id->uuid])) {
+            throw new RuleNotFoundException("Rule not found: {$id->uuid}");
+        }
+        return $this->byId[$id->uuid];
+    }
+
+    public function supersedeAndInsert(Rule $new): SupersedeResult
+    {
+        $count = 0;
+        foreach ($this->byId as $id => $r) {
+            if ($r->groupId->equals($new->groupId) && $r->source === $new->source && $r->supersededAt === null) {
+                $this->byId[$id] = new Rule(
+                    id: $r->id, groupId: $r->groupId, source: $r->source, type: $r->type,
+                    priority: $r->priority, status: $r->status, params: $r->params,
+                    effectiveFrom: $r->effectiveFrom, effectiveUntil: $r->effectiveUntil,
+                    supersededAt: $new->createdAt,
+                    pausedBy: $r->pausedBy, pauseReason: $r->pauseReason, pausedUntil: $r->pausedUntil,
+                    createdAt: $r->createdAt, updatedAt: $r->createdAt,
+                );
+                $count++;
+            }
+        }
+        $this->byId[$new->id->uuid] = $new;
+        return new SupersedeResult($count);
+    }
+
+    public function update(Rule $rule): void { $this->byId[$rule->id->uuid] = $rule; }
+
+    public function setStatus(RuleId $id, RuleStatus $status, ?string $by, ?string $reason, ?CarbonImmutable $until, CarbonImmutable $now): void
+    {
+        $r = $this->byId($id);
+        $this->byId[$id->uuid] = new Rule(
+            id: $r->id, groupId: $r->groupId, source: $r->source, type: $r->type,
+            priority: $r->priority, status: $status, params: $r->params,
+            effectiveFrom: $r->effectiveFrom, effectiveUntil: $r->effectiveUntil,
+            supersededAt: $r->supersededAt,
+            pausedBy: $by, pauseReason: $reason, pausedUntil: $until,
+            createdAt: $r->createdAt, updatedAt: $now,
+        );
+    }
+
+    public function softDelete(RuleId $id, CarbonImmutable $now): void
+    {
+        $r = $this->byId($id);
+        $this->byId[$id->uuid] = new Rule(
+            id: $r->id, groupId: $r->groupId, source: $r->source, type: $r->type,
+            priority: $r->priority, status: $r->status, params: $r->params,
+            effectiveFrom: $r->effectiveFrom, effectiveUntil: $r->effectiveUntil,
+            supersededAt: $now,
+            pausedBy: $r->pausedBy, pauseReason: $r->pauseReason, pausedUntil: $r->pausedUntil,
+            createdAt: $r->createdAt, updatedAt: $now,
+        );
+    }
+}
