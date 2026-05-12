@@ -59,6 +59,47 @@ final class InMemoryRuleRepository implements RuleRepository
         return new SupersedeResult($count);
     }
 
+    public function markPreviousObsolete(\App\Domain\Rule\Rule $newRule): int
+    {
+        if ($newRule->type === \App\Domain\Rule\RuleType::ScheduledCap) {
+            return 0;
+        }
+
+        $newTarget = $newRule->params['target_charger_id'] ?? null;
+        $count = 0;
+
+        foreach ($this->byId as $id => $r) {
+            if ($r->supersededAt !== null) continue;
+            if ($r->id->uuid === $newRule->id->uuid) continue;
+            if (!$r->groupId->equals($newRule->groupId)) continue;
+            if ($r->type !== $newRule->type) continue;
+
+            $oldTarget = $r->params['target_charger_id'] ?? null;
+            if ($oldTarget !== $newTarget) continue;
+
+            // LEAST(existing_until, new_until)
+            $newUntil = $newRule->createdAt;
+            if ($r->effectiveUntil !== null && $r->effectiveUntil < $newUntil) {
+                $newUntil = $r->effectiveUntil;
+            }
+
+            $this->byId[$id] = new \App\Domain\Rule\Rule(
+                id: $r->id, groupId: $r->groupId, source: $r->source, type: $r->type,
+                priority: $r->priority, status: $r->status, params: $r->params,
+                effectiveFrom: $r->effectiveFrom,
+                effectiveUntil: $newUntil,
+                supersededAt: $r->supersededAt,
+                supersedeReason: $r->supersedeReason,
+                pausedBy: $r->pausedBy, pauseReason: $r->pauseReason, pausedUntil: $r->pausedUntil,
+                createdAt: $r->createdAt,
+                updatedAt: $newRule->createdAt,
+            );
+            $count++;
+        }
+
+        return $count;
+    }
+
     public function update(Rule $rule): void { $this->byId[$rule->id->uuid] = $rule; }
 
     public function setStatus(RuleId $id, RuleStatus $status, ?string $by, ?string $reason, ?CarbonImmutable $until, CarbonImmutable $now): void

@@ -46,6 +46,7 @@ final readonly class CreateRuleAction
         return $this->db->transaction(function () use ($rule) {
             // 2) supersede-then-insert atomically (§6.2)
             $this->rules->supersedeAndInsert($rule);
+            $this->rules->markPreviousObsolete($rule);
 
             // 3) outbox row in same tx (§7.2 invariant)
             $this->outbox->publish('rule_changed', $rule->groupId, [

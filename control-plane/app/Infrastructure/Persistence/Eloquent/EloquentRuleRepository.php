@@ -66,6 +66,34 @@ final class EloquentRuleRepository implements RuleRepository
         }
     }
 
+    public function markPreviousObsolete(Rule $newRule): int
+    {
+        if ($newRule->type === \App\Domain\Rule\RuleType::ScheduledCap) {
+            return 0;
+        }
+
+        $newTarget = $newRule->params['target_charger_id'] ?? null;
+
+        return \Illuminate\Support\Facades\DB::update(<<<SQL
+            UPDATE rules
+            SET effective_until = LEAST(COALESCE(effective_until, ?), ?),
+                updated_at = ?
+            WHERE superseded_at IS NULL
+              AND id != ?
+              AND group_id = ?
+              AND type = ?
+              AND (params ->> 'target_charger_id') IS NOT DISTINCT FROM ?
+        SQL, [
+            $newRule->createdAt,
+            $newRule->createdAt,
+            $newRule->createdAt,
+            $newRule->id->uuid,
+            $newRule->groupId->uuid,
+            $newRule->type->value,
+            $newTarget,
+        ]);
+    }
+
     public function update(Rule $rule): void
     {
         RuleModel::query()->whereKey($rule->id->uuid)->update($this->toRow($rule));

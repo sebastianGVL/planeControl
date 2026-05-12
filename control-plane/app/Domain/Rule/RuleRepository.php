@@ -32,6 +32,18 @@ interface RuleRepository
      */
     public function supersedeAndInsert(Rule $new): SupersedeResult;
 
+    /**
+     * For non-scheduled-cap rules: find rules in the same group with the same type and
+     * target charger and set their effective_until to $newRule->createdAt (or sooner if
+     * one is already set earlier). This obsoletes the previous active rule of the same
+     * kind. The new rule itself is excluded by id.
+     *
+     * No-op when $newRule->type is ScheduledCap.
+     *
+     * @return int number of rows updated
+     */
+    public function markPreviousObsolete(Rule $newRule): int;
+
     public function update(Rule $rule): void;
 
     public function setStatus(
