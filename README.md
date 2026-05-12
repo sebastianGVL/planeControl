@@ -20,3 +20,11 @@ make test-unit    # pure-PHP unit suite (no DB needed)
 
 - `control-plane/` — main Laravel app
 - `mock-ocpp-gateway/` — simulated OCPP gateway (added in Plan 3)
+
+## Plan status
+
+- ✅ Plan 1 — Foundation & Domain Core (this commit)
+- ⏳ Plan 2 — Persistence, Actions & REST API
+- ⏳ Plan 3 — Resolution Pipeline & Mock Gateway
+- ⏳ Plan 4 — Time-Boundary Scheduling & Cold-Start
+- ⏳ Plan 5 — Horizontal Sharding
