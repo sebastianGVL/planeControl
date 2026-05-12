@@ -39,6 +39,7 @@ final class DomainServiceProvider extends ServiceProvider
         $this->app->bind(RuleRepository::class,                EloquentRuleRepository::class);
         $this->app->bind(OutboxRepository::class,              EloquentOutboxRepository::class);
         $this->app->bind(ScheduledReconcileRepository::class,  EloquentScheduledReconcileRepository::class);
+        $this->app->bind(\App\Domain\State\DesiredStateRepository::class,      \App\Infrastructure\Persistence\Eloquent\EloquentDesiredStateRepository::class);
 
         // Strategy pattern — type → strategy. Factory + Open/Closed point.
         $this->app->singleton(RuleStrategyRegistry::class, function () {
