@@ -88,4 +88,14 @@ final class SmokeTest extends TestCase
             ->assertSee('manual')
             ->assertSee('fixed_cap');
     }
+
+    public function test_audit_page_loads(): void
+    {
+        $this->get('/audit')->assertStatus(200)->assertSee('Audit log');
+    }
+
+    public function test_system_page_loads(): void
+    {
+        $this->get('/system')->assertStatus(200)->assertSee('System state')->assertSee('Outbox events');
+    }
 }
