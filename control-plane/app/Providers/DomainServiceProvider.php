@@ -90,6 +90,14 @@ final class DomainServiceProvider extends ServiceProvider
             return new \App\Infrastructure\Ocpp\LoggingGatewayDecorator($inner);
         });
 
+        $this->app->bind(\App\Infrastructure\Sharding\ShardClaimer::class, function ($app) {
+            return new \App\Infrastructure\Sharding\ShardClaimer(
+                podId:           $app['config']['control_plane.pod_id'],
+                shardCount:      (int) $app['config']['control_plane.shard_count'],
+                leaseTtlSeconds: (int) $app['config']['control_plane.shards.lease_ttl_seconds'],
+            );
+        });
+
         $this->app->bind(\App\Infrastructure\Outbox\OutboxPoller::class, function ($app) {
             return new \App\Infrastructure\Outbox\OutboxPoller(
                 db:        $app[\Illuminate\Database\ConnectionInterface::class],
