@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Providers;
+
+use App\Domain\Charger\ChargerRepository;
+use App\Domain\Common\Clock;
+use App\Domain\Common\SystemClock;
+use App\Domain\Group\GroupRepository;
+use App\Domain\Resolver\EligibilityFilter;
+use App\Domain\Resolver\Specifications\NotPaused;
+use App\Domain\Resolver\Specifications\NotSuperseded;
+use App\Domain\Resolver\Specifications\WithinEffectiveWindow;
+use App\Domain\Rule\RuleRepository;
+use App\Domain\Rule\RuleStrategyRegistry;
+use App\Domain\Rule\Strategies\EvenSplitStrategy;
+use App\Domain\Rule\Strategies\ExcludeStrategy;
+use App\Domain\Rule\Strategies\FixedCapStrategy;
+use App\Domain\Rule\Strategies\ReserveStrategy;
+use App\Domain\Rule\Strategies\ScheduledCapStrategy;
+use App\Domain\State\OutboxRepository;
+use App\Domain\State\ScheduledReconcileRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentChargerRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentGroupRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentOutboxRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentRuleRepository;
+use App\Infrastructure\Persistence\Eloquent\EloquentScheduledReconcileRepository;
+use Illuminate\Support\ServiceProvider;
+
+final class DomainServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // Time abstraction (§D.3.1). Production binds SystemClock; tests can rebind to FakeClock.
+        $this->app->singleton(Clock::class, SystemClock::class);
+
+        // Domain repositories → Eloquent implementations.
+        $this->app->bind(GroupRepository::class,               EloquentGroupRepository::class);
+        $this->app->bind(ChargerRepository::class,             EloquentChargerRepository::class);
+        $this->app->bind(RuleRepository::class,                EloquentRuleRepository::class);
+        $this->app->bind(OutboxRepository::class,              EloquentOutboxRepository::class);
+        $this->app->bind(ScheduledReconcileRepository::class,  EloquentScheduledReconcileRepository::class);
+
+        // Strategy pattern — type → strategy. Factory + Open/Closed point.
+        $this->app->singleton(RuleStrategyRegistry::class, function () {
+            return new RuleStrategyRegistry([
+                new FixedCapStrategy(),
+                new EvenSplitStrategy(),
+                new ExcludeStrategy(),
+                new ReserveStrategy(),
+                new ScheduledCapStrategy(),
+            ]);
+        });
+
+        // Specification pattern — composed eligibility predicates.
+        $this->app->singleton(EligibilityFilter::class, fn() => new EligibilityFilter([
+            new NotPaused(),
+            new NotSuperseded(),
+            new WithinEffectiveWindow(),
+        ]));
+    }
+}
