@@ -137,6 +137,7 @@ final class DomainServiceProvider extends ServiceProvider
                 resolve:   $app->make(\App\Application\Resolver\ResolveGroupAction::class),
                 shards:    $app->make(\App\Domain\Sharding\ShardOwnership::class),
                 log:       $app['log'],
+                rules:     $app->make(\App\Domain\Rule\RuleRepository::class),
                 batchSize: $app['config']['control_plane.scheduler.batch_size'],
             );
         });

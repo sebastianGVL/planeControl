@@ -4,6 +4,7 @@ namespace App\Infrastructure\Scheduler;
 
 use App\Application\Resolver\ResolveGroupAction;
 use App\Domain\Common\GroupId;
+use App\Domain\Rule\RuleRepository;
 use App\Domain\Sharding\ShardOwnership;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
@@ -15,6 +16,7 @@ final class SchedulerSweeper
         private readonly ResolveGroupAction $resolve,
         private readonly ShardOwnership $shards,
         private readonly LoggerInterface $log,
+        private readonly RuleRepository $rules,
         private readonly int $batchSize = 100,
     ) {}
 
@@ -61,6 +63,8 @@ final class SchedulerSweeper
                 ]);
             }
         }
+
+        $this->rules->finalizeExpired(\Carbon\CarbonImmutable::now());
 
         return count($touched);
     }
