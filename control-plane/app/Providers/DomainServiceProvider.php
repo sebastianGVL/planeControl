@@ -108,5 +108,14 @@ final class DomainServiceProvider extends ServiceProvider
                 concurrency: $app['config']['control_plane.reconciler.concurrency'],
             );
         });
+
+        $this->app->bind(\App\Infrastructure\Scheduler\SchedulerSweeper::class, function ($app) {
+            return new \App\Infrastructure\Scheduler\SchedulerSweeper(
+                db:        $app[\Illuminate\Database\ConnectionInterface::class],
+                resolve:   $app->make(\App\Application\Resolver\ResolveGroupAction::class),
+                log:       $app['log'],
+                batchSize: $app['config']['control_plane.scheduler.batch_size'],
+            );
+        });
     }
 }
