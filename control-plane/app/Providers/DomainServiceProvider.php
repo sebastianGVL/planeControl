@@ -134,6 +134,7 @@ final class DomainServiceProvider extends ServiceProvider
             return new \App\Infrastructure\Scheduler\SchedulerSweeper(
                 db:        $app[\Illuminate\Database\ConnectionInterface::class],
                 resolve:   $app->make(\App\Application\Resolver\ResolveGroupAction::class),
+                shards:    $app->make(\App\Domain\Sharding\ShardOwnership::class),
                 log:       $app['log'],
                 batchSize: $app['config']['control_plane.scheduler.batch_size'],
             );

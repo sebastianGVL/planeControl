@@ -4,6 +4,7 @@ namespace App\Infrastructure\Scheduler;
 
 use App\Application\Resolver\ResolveGroupAction;
 use App\Domain\Common\GroupId;
+use App\Domain\Sharding\ShardOwnership;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -12,21 +13,27 @@ final class SchedulerSweeper
     public function __construct(
         private readonly ConnectionInterface $db,
         private readonly ResolveGroupAction $resolve,
+        private readonly ShardOwnership $shards,
         private readonly LoggerInterface $log,
         private readonly int $batchSize = 100,
     ) {}
 
     public function tick(): int
     {
-        $touched = $this->db->transaction(function () {
+        $ownedGroupIds = $this->shards->ownedGroupIds();
+        if (empty($ownedGroupIds)) return 0;
+
+        $touched = $this->db->transaction(function () use ($ownedGroupIds) {
             $rows = $this->db->select(<<<SQL
                 SELECT id, group_id
                 FROM scheduled_reconciles
-                WHERE fired_at IS NULL AND fire_at <= now()
+                WHERE fired_at IS NULL
+                  AND fire_at <= now()
+                  AND group_id = ANY(?::uuid[])
                 ORDER BY fire_at
                 FOR UPDATE SKIP LOCKED
                 LIMIT ?
-            SQL, [$this->batchSize]);
+            SQL, ['{' . implode(',', $ownedGroupIds) . '}', $this->batchSize]);
 
             if (empty($rows)) return [];
 
