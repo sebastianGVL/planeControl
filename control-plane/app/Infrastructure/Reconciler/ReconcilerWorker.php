@@ -42,7 +42,7 @@ final class ReconcilerWorker
             $this->db->table('charger_work_queue')
                 ->whereIn('charger_id', $ids)
                 ->update([
-                    'claimed_at' => now(),
+                    'claimed_at' => $this->db->raw('CURRENT_TIMESTAMP(3)'),
                     'claimed_by' => $this->workerId,
                 ]);
 
@@ -75,7 +75,7 @@ final class ReconcilerWorker
                 'claimed_at'  => null,
                 'claimed_by'  => null,
                 'dirty'       => false,
-                'enqueued_at' => now(),
+                'enqueued_at' => $this->db->raw('CURRENT_TIMESTAMP(3)'),
             ]);
 
         if ($reEnqueued === 0) {

@@ -42,7 +42,7 @@ final class SchedulerSweeper
             $ids = array_map(fn($r) => $r->id, $rows);
             $this->db->table('scheduled_reconciles')
                 ->whereIn('id', $ids)
-                ->update(['fired_at' => now()]);
+                ->update(['fired_at' => $this->db->raw('CURRENT_TIMESTAMP(3)')]);
 
             return $rows;
         });

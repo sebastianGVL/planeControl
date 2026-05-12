@@ -15,9 +15,13 @@
                         <td class="py-1 px-3 font-mono text-xs">{{ $e->id }}</td>
                         <td class="py-1 px-3 text-xs">{{ $e->type }}</td>
                         <td class="py-1 px-3 font-mono text-xs">{{ substr($e->group_id, 0, 8) }}…</td>
-                        <td class="py-1 px-3 text-xs text-slate-500">{{ $e->created_at }}</td>
-                        <td class="py-1 px-3 text-xs {{ $e->processed_at ? 'text-emerald-700' : 'text-amber-700' }}">
-                            {{ $e->processed_at ?: 'pending' }}
+                        <td class="py-1 px-3 text-xs text-slate-500 font-mono"><x-partials.ts :value="$e->created_at"/></td>
+                        <td class="py-1 px-3 text-xs font-mono {{ $e->processed_at ? 'text-emerald-700' : 'text-amber-700' }}">
+                            @if ($e->processed_at)
+                                <x-partials.ts :value="$e->processed_at"/>
+                            @else
+                                pending
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -45,17 +49,17 @@
                 @forelse ($queue as $q)
                     <tr>
                         <td class="py-1 px-3 font-mono text-xs">{{ substr($q->charger_id, 0, 8) }}…</td>
-                        <td class="py-1 px-3 text-xs text-slate-500">{{ $q->enqueued_at }}</td>
+                        <td class="py-1 px-3 text-xs text-slate-500 font-mono"><x-partials.ts :value="$q->enqueued_at"/></td>
                         <td class="py-1 px-3 text-xs">
                             @if ($q->claimed_at)
-                                <span class="text-amber-700">{{ $q->claimed_at }}</span>
+                                <span class="text-amber-700 font-mono"><x-partials.ts :value="$q->claimed_at"/></span>
                                 <div class="text-slate-400 text-[10px]">by {{ $q->claimed_by }}</div>
                             @else
                                 <span class="text-slate-400">—</span>
                             @endif
                         </td>
                         <td class="py-1 px-3 text-xs">{{ $q->dirty ? '✓' : '' }}</td>
-                        <td class="py-1 px-3 text-xs text-slate-500">{{ $q->next_attempt_at }}</td>
+                        <td class="py-1 px-3 text-xs text-slate-500 font-mono"><x-partials.ts :value="$q->next_attempt_at"/></td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="py-3 px-3 text-slate-500 text-sm">empty</td></tr>
@@ -81,12 +85,16 @@
             <tbody class="divide-y">
                 @forelse ($scheduled as $s)
                     <tr>
-                        <td class="py-1 px-3 text-xs">{{ $s->fire_at }}</td>
+                        <td class="py-1 px-3 text-xs font-mono"><x-partials.ts :value="$s->fire_at"/></td>
                         <td class="py-1 px-3 text-xs">{{ $s->reason }}</td>
                         <td class="py-1 px-3 font-mono text-xs">{{ substr($s->group_id, 0, 8) }}…</td>
                         <td class="py-1 px-3 font-mono text-xs">{{ $s->source_rule_id ? substr($s->source_rule_id, 0, 8) . '…' : '—' }}</td>
-                        <td class="py-1 px-3 text-xs {{ $s->fired_at ? 'text-emerald-700' : 'text-amber-700' }}">
-                            {{ $s->fired_at ?: 'pending' }}
+                        <td class="py-1 px-3 text-xs font-mono {{ $s->fired_at ? 'text-emerald-700' : 'text-amber-700' }}">
+                            @if ($s->fired_at)
+                                <x-partials.ts :value="$s->fired_at"/>
+                            @else
+                                pending
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -114,8 +122,8 @@
                     <tr>
                         <td class="py-1 px-3 font-mono text-xs">{{ $sl->shard_id }}</td>
                         <td class="py-1 px-3 text-xs">{{ $sl->owner_pod }}</td>
-                        <td class="py-1 px-3 text-xs">{{ $sl->expires_at }}</td>
-                        <td class="py-1 px-3 text-xs text-slate-500">{{ $sl->renewed_at }}</td>
+                        <td class="py-1 px-3 text-xs font-mono"><x-partials.ts :value="$sl->expires_at"/></td>
+                        <td class="py-1 px-3 text-xs text-slate-500 font-mono"><x-partials.ts :value="$sl->renewed_at"/></td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="py-3 px-3 text-slate-500 text-sm">No leases (single-pod default).</td></tr>

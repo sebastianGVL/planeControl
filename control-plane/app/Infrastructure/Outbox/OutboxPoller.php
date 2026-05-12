@@ -39,7 +39,7 @@ final class OutboxPoller
             $ids = array_map(fn($r) => $r->id, $rows);
             $this->db->table('outbox_events')
                 ->whereIn('id', $ids)
-                ->update(['processed_at' => now()]);
+                ->update(['processed_at' => $this->db->raw('CURRENT_TIMESTAMP(3)')]);
 
             return $rows;
         });
