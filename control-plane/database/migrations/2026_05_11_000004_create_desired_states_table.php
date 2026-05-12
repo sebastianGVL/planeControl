@@ -14,8 +14,7 @@ return new class extends Migration {
             $table->timestampTz('updated_at');
 
             $table->foreign('charger_id')->references('id')->on('chargers')->cascadeOnDelete();
-            // source_rule_id is a soft reference; no FK constraint so resolver can write
-            // allocations with rule IDs that pre-exist the rule row (eventual consistency).
+            $table->foreign('source_rule_id')->references('id')->on('rules')->nullOnDelete();
         });
     }
 

@@ -4,13 +4,16 @@ namespace Tests\Feature\Infrastructure;
 
 use App\Application\Actions\CreateChargerAction;
 use App\Application\Actions\CreateGroupAction;
+use App\Application\Actions\CreateRuleAction;
 use App\Application\Actions\Inputs\CreateChargerInput;
 use App\Application\Actions\Inputs\CreateGroupInput;
+use App\Application\Actions\Inputs\CreateRuleInput;
 use App\Domain\Common\Amperes;
 use App\Domain\Common\ChargerId;
 use App\Domain\Common\RuleId;
 use App\Domain\Resolver\Allocation;
 use App\Domain\Resolver\DesiredStateMap;
+use App\Domain\Rule\RuleType;
 use App\Infrastructure\Persistence\Eloquent\EloquentDesiredStateRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -41,10 +44,24 @@ final class EloquentDesiredStateRepositoryTest extends TestCase
         return [$group, $chargers];
     }
 
+    private function makeRule(string $groupIdUuid, string $chargerIdUuid): RuleId
+    {
+        $rule = $this->app->make(CreateRuleAction::class)->execute(
+            new CreateRuleInput(
+                groupId: $groupIdUuid,
+                source: 'test-src-' . bin2hex(random_bytes(3)),
+                type: RuleType::FixedCap,
+                priority: 500,
+                params: ['target_charger_id' => $chargerIdUuid, 'amperes' => 10],
+            ),
+        );
+        return $rule->id;
+    }
+
     public function test_writeAll_inserts_rows_for_each_charger(): void
     {
         [$group, [$a, $b]] = $this->makeChargers(2);
-        $rid = RuleId::generate();
+        $rid = $this->makeRule($group->id->uuid, $a->id->uuid);
         $map = new DesiredStateMap([
             $a->id->uuid => new Allocation(new Amperes(10), $rid),
             $b->id->uuid => new Allocation(new Amperes(20), null),
@@ -81,7 +98,7 @@ final class EloquentDesiredStateRepositoryTest extends TestCase
     public function test_forCharger_returns_row(): void
     {
         [$group, [$a]] = $this->makeChargers(1);
-        $rid = RuleId::generate();
+        $rid = $this->makeRule($group->id->uuid, $a->id->uuid);
         $this->repo->writeAll($group->id, new DesiredStateMap([
             $a->id->uuid => new Allocation(new Amperes(15), $rid),
         ]));
