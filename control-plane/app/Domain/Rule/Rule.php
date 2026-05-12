@@ -20,6 +20,7 @@ final readonly class Rule
         public ?CarbonImmutable $effectiveFrom,
         public ?CarbonImmutable $effectiveUntil,
         public ?CarbonImmutable $supersededAt,
+        public ?string $supersedeReason,
         public ?string $pausedBy,
         public ?string $pauseReason,
         public ?CarbonImmutable $pausedUntil,
@@ -44,6 +45,7 @@ final readonly class Rule
             $params,
             $effectiveFrom, $effectiveUntil,
             supersededAt: null,
+            supersedeReason: null,
             pausedBy: null, pauseReason: null, pausedUntil: null,
             createdAt: $now, updatedAt: $now,
         );

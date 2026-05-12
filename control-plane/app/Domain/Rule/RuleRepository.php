@@ -43,5 +43,16 @@ interface RuleRepository
         CarbonImmutable $now,
     ): void;
 
-    public function softDelete(RuleId $id, CarbonImmutable $now): void;
+    public function softDelete(RuleId $id, CarbonImmutable $now, string $reason = 'deleted'): void;
+
+    /**
+     * Finalize all rules whose end-of-life has passed:
+     *   - effective_until <= now
+     *   - OR (type='scheduled_cap' AND max(periods.to) <= now)
+     * Stamps superseded_at and supersede_reason='expired'.
+     * Idempotent: rules already superseded are not touched.
+     *
+     * @return int number of rules finalized
+     */
+    public function finalizeExpired(CarbonImmutable $now): int;
 }

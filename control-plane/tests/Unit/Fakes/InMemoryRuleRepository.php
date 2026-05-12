@@ -48,6 +48,7 @@ final class InMemoryRuleRepository implements RuleRepository
                     priority: $r->priority, status: $r->status, params: $r->params,
                     effectiveFrom: $r->effectiveFrom, effectiveUntil: $r->effectiveUntil,
                     supersededAt: $new->createdAt,
+                    supersedeReason: 'replaced',
                     pausedBy: $r->pausedBy, pauseReason: $r->pauseReason, pausedUntil: $r->pausedUntil,
                     createdAt: $r->createdAt, updatedAt: $r->createdAt,
                 );
@@ -68,12 +69,13 @@ final class InMemoryRuleRepository implements RuleRepository
             priority: $r->priority, status: $status, params: $r->params,
             effectiveFrom: $r->effectiveFrom, effectiveUntil: $r->effectiveUntil,
             supersededAt: $r->supersededAt,
+            supersedeReason: $r->supersedeReason,
             pausedBy: $by, pauseReason: $reason, pausedUntil: $until,
             createdAt: $r->createdAt, updatedAt: $now,
         );
     }
 
-    public function softDelete(RuleId $id, CarbonImmutable $now): void
+    public function softDelete(RuleId $id, CarbonImmutable $now, string $reason = 'deleted'): void
     {
         $r = $this->byId($id);
         $this->byId[$id->uuid] = new Rule(
@@ -81,8 +83,43 @@ final class InMemoryRuleRepository implements RuleRepository
             priority: $r->priority, status: $r->status, params: $r->params,
             effectiveFrom: $r->effectiveFrom, effectiveUntil: $r->effectiveUntil,
             supersededAt: $now,
+            supersedeReason: $reason,
             pausedBy: $r->pausedBy, pauseReason: $r->pauseReason, pausedUntil: $r->pausedUntil,
             createdAt: $r->createdAt, updatedAt: $now,
         );
+    }
+
+    public function finalizeExpired(\Carbon\CarbonImmutable $now): int
+    {
+        $count = 0;
+        foreach ($this->byId as $id => $r) {
+            if ($r->supersededAt !== null) continue;
+
+            $eol = false;
+            if ($r->effectiveUntil !== null && $r->effectiveUntil <= $now) {
+                $eol = true;
+            } elseif ($r->type === \App\Domain\Rule\RuleType::ScheduledCap) {
+                $maxTo = null;
+                foreach (($r->params['periods'] ?? []) as $p) {
+                    $to = \Carbon\CarbonImmutable::parse($p['to']);
+                    if ($maxTo === null || $to > $maxTo) $maxTo = $to;
+                }
+                if ($maxTo !== null && $maxTo <= $now) $eol = true;
+            }
+
+            if ($eol) {
+                $this->byId[$id] = new Rule(
+                    id: $r->id, groupId: $r->groupId, source: $r->source, type: $r->type,
+                    priority: $r->priority, status: $r->status, params: $r->params,
+                    effectiveFrom: $r->effectiveFrom, effectiveUntil: $r->effectiveUntil,
+                    supersededAt: $now,
+                    supersedeReason: 'expired',
+                    pausedBy: $r->pausedBy, pauseReason: $r->pauseReason, pausedUntil: $r->pausedUntil,
+                    createdAt: $r->createdAt, updatedAt: $now,
+                );
+                $count++;
+            }
+        }
+        return $count;
     }
 }

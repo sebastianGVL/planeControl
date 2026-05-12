@@ -43,6 +43,7 @@ final readonly class UpdateRuleAction
             effectiveFrom: $in->effectiveFrom ?? $existing->effectiveFrom,
             effectiveUntil: $in->effectiveUntil ?? $existing->effectiveUntil,
             supersededAt: $existing->supersededAt,
+            supersedeReason: $existing->supersedeReason,
             pausedBy: $existing->pausedBy,
             pauseReason: $existing->pauseReason,
             pausedUntil: $existing->pausedUntil,

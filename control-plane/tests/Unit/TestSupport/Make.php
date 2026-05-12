@@ -59,6 +59,7 @@ final class Make
             effectiveFrom: $effectiveFrom,
             effectiveUntil: $effectiveUntil,
             supersededAt: null,
+            supersedeReason: null,
             pausedBy: null, pauseReason: null, pausedUntil: null,
             createdAt: $now, updatedAt: $now,
         );

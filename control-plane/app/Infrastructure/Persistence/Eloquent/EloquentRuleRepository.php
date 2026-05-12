@@ -52,7 +52,7 @@ final class EloquentRuleRepository implements RuleRepository
                     ->where('source', $new->source)
                     ->whereNull('superseded_at')
                     ->lockForUpdate()
-                    ->update(['superseded_at' => $new->createdAt]);
+                    ->update(['superseded_at' => $new->createdAt, 'supersede_reason' => 'replaced']);
 
                 RuleModel::query()->insert($this->toRow($new));
 
@@ -88,12 +88,37 @@ final class EloquentRuleRepository implements RuleRepository
         ]);
     }
 
-    public function softDelete(RuleId $id, CarbonImmutable $now): void
+    public function softDelete(RuleId $id, CarbonImmutable $now, string $reason = 'deleted'): void
     {
         RuleModel::query()->whereKey($id->uuid)->update([
-            'superseded_at' => $now,
-            'updated_at'    => $now,
+            'superseded_at'    => $now,
+            'supersede_reason' => $reason,
+            'updated_at'       => $now,
         ]);
+    }
+
+    public function finalizeExpired(CarbonImmutable $now): int
+    {
+        // One SQL statement: mark all rules whose effective_until passed OR
+        // whose scheduled_cap last period ended.
+        return \Illuminate\Support\Facades\DB::update(<<<SQL
+            UPDATE rules
+            SET superseded_at = ?,
+                supersede_reason = 'expired',
+                updated_at = ?
+            WHERE superseded_at IS NULL
+              AND (
+                  (effective_until IS NOT NULL AND effective_until <= ?)
+                  OR (
+                      type = 'scheduled_cap'
+                      AND COALESCE(
+                          (SELECT MAX((p ->> 'to')::timestamptz)
+                           FROM jsonb_array_elements(params -> 'periods') AS p),
+                          '9999-12-31'::timestamptz
+                      ) <= ?
+                  )
+              )
+        SQL, [$now, $now, $now, $now]);
     }
 
     private function isUniqueViolation(QueryException $e): bool
@@ -116,6 +141,7 @@ final class EloquentRuleRepository implements RuleRepository
             'effective_from'  => $r->effectiveFrom,
             'effective_until' => $r->effectiveUntil,
             'superseded_at'   => $r->supersededAt,
+            'supersede_reason' => $r->supersedeReason,
             'paused_by'       => $r->pausedBy,
             'pause_reason'    => $r->pauseReason,
             'paused_until'    => $r->pausedUntil,
@@ -139,6 +165,7 @@ final class EloquentRuleRepository implements RuleRepository
             effectiveFrom: $r->effective_from ? CarbonImmutable::parse($r->effective_from) : null,
             effectiveUntil: $r->effective_until ? CarbonImmutable::parse($r->effective_until) : null,
             supersededAt: $r->superseded_at ? CarbonImmutable::parse($r->superseded_at) : null,
+            supersedeReason: $r->supersede_reason,
             pausedBy: $r->paused_by,
             pauseReason: $r->pause_reason,
             pausedUntil: $r->paused_until ? CarbonImmutable::parse($r->paused_until) : null,

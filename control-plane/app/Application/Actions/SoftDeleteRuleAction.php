@@ -30,7 +30,7 @@ final readonly class SoftDeleteRuleAction
 
         return $this->db->transaction(function () use ($existing) {
             $now = $this->clock->now();
-            $this->rules->softDelete($existing->id, $now);
+            $this->rules->softDelete($existing->id, $now, 'deleted');
             $this->scheduler->cancelForRule($existing->id);
             $this->outbox->publish('rule_changed', $existing->groupId, [
                 'rule_id' => $existing->id->uuid,
