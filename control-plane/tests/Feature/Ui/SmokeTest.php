@@ -52,4 +52,40 @@ final class SmokeTest extends TestCase
             ->assertSee('C1')
             ->assertSee('OCPP-UI-1');
     }
+
+    public function test_rule_type_picker_lists_all_types(): void
+    {
+        $g = $this->app->make(\App\Application\Actions\CreateGroupAction::class)
+            ->execute(new \App\Application\Actions\Inputs\CreateGroupInput('UI-Test', 200));
+
+        $resp = $this->get('/groups/' . $g->id->uuid . '/rules/new');
+        $resp->assertStatus(200)
+             ->assertSee('Fixed cap')
+             ->assertSee('Reserve')
+             ->assertSee('Exclude')
+             ->assertSee('Even split')
+             ->assertSee('Scheduled cap');
+    }
+
+    public function test_create_fixed_cap_rule_via_ui(): void
+    {
+        $g = $this->app->make(\App\Application\Actions\CreateGroupAction::class)
+            ->execute(new \App\Application\Actions\Inputs\CreateGroupInput('UI-Test', 200));
+        $c = $this->app->make(\App\Application\Actions\CreateChargerAction::class)->execute(
+            new \App\Application\Actions\Inputs\CreateChargerInput($g->id->uuid, 'C1', 'OCPP-UI-1', 32, false),
+        );
+
+        $resp = $this->post('/groups/' . $g->id->uuid . '/rules', [
+            'source'             => 'manual',
+            'type'               => 'fixed_cap',
+            'priority'           => 800,
+            'target_charger_id'  => $c->id->uuid,
+            'amperes'            => 12,
+        ]);
+        $resp->assertRedirect()->assertSessionHas('success');
+
+        $this->get('/groups/' . $g->id->uuid)
+            ->assertSee('manual')
+            ->assertSee('fixed_cap');
+    }
 }
