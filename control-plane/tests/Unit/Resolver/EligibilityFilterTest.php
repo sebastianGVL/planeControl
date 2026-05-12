@@ -56,6 +56,7 @@ final class EligibilityFilterTest extends TestCase
             params: ['target_charger_id' => \App\Domain\Common\ChargerId::generate()->uuid, 'amperes' => 10],
             effectiveFrom: null, effectiveUntil: null,
             supersededAt: $now,
+            supersedeReason: null,
             pausedBy: null, pauseReason: null, pausedUntil: null,
             createdAt: $now, updatedAt: $now,
         );

@@ -106,6 +106,7 @@ final class ConcurrencyTest extends TestCase
             status: RuleStatus::Active,
             params: $payload,
             effectiveFrom: null, effectiveUntil: null, supersededAt: null,
+            supersedeReason: null,
             pausedBy: null, pauseReason: null, pausedUntil: null,
             createdAt: $now, updatedAt: $now,
         );

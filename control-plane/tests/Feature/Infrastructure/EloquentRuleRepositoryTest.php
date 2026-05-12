@@ -48,6 +48,7 @@ final class EloquentRuleRepositoryTest extends TestCase
             params: ['target_charger_id' => '11111111-1111-4111-8111-111111111111', 'amperes' => 10],
             effectiveFrom: null, effectiveUntil: null,
             supersededAt: null,
+            supersedeReason: null,
             pausedBy: null, pauseReason: null, pausedUntil: null,
             createdAt: $now, updatedAt: $now,
         );
