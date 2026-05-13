@@ -7,7 +7,7 @@
                 <th class="py-2 px-3">When</th>
                 <th class="py-2 px-3">Type</th>
                 <th class="py-2 px-3">Charger</th>
-                <th class="py-2 px-3">Rule</th>
+                <th class="py-2 px-3">Charger-profile</th>
                 <th class="py-2 px-3">Outcome</th>
                 <th class="py-2 px-3">Payload</th>
             </tr>
@@ -39,7 +39,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="py-4 px-3 text-slate-500">No audit events yet. Create a rule and pump.</td></tr>
+                <tr><td colspan="6" class="py-4 px-3 text-slate-500">No audit events yet. Create a charger-profile and pump.</td></tr>
             @endforelse
         </tbody>
     </table>

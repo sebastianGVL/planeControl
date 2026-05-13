@@ -2,7 +2,7 @@
     <a href="{{ route('rules.show', $r->id->uuid) }}" class="text-sm text-blue-600 hover:underline">← back to rule</a>
     <h1 class="text-2xl font-bold mb-4">Edit rule</h1>
 
-    <form method="POST" action="{{ route('rules.update', $r->id->uuid) }}" class="bg-white rounded shadow-sm p-6 max-w-xl space-y-4">
+    <form id="edit-form" method="POST" action="{{ route('rules.update', $r->id->uuid) }}" class="bg-white rounded shadow-sm p-6 max-w-xl space-y-4">
         @csrf
         @method('PUT')
 
@@ -19,10 +19,10 @@
         </label>
 
         <label class="block">
-            <span class="text-xs uppercase text-slate-500">Effective until <span class="text-slate-400">(blank = clear / unchanged depending on prior value)</span></span>
-            <input type="datetime-local" name="effective_until"
-                   value="{{ $r->effectiveUntil?->format('Y-m-d\TH:i') }}"
+            <span class="text-xs uppercase text-slate-500">Effective until (local time) <span class="text-slate-400">(blank = clear / unchanged depending on prior value)</span></span>
+            <input type="datetime-local" id="effective_until_local"
                    class="block w-full mt-1 px-3 py-1.5 border rounded">
+            <input type="hidden" name="effective_until" id="effective_until">
         </label>
 
         @if (in_array($r->type->value, ['fixed_cap', 'reserve']))
@@ -46,4 +46,22 @@
 
         <button class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded text-sm font-medium">Save</button>
     </form>
+
+    <script>
+        // Pre-fill local-time picker from the rule's stored UTC value (if any).
+        @if ($r->effectiveUntil)
+            (function () {
+                const utc = new Date('{{ $r->effectiveUntil->toIso8601String() }}');
+                const pad = (n) => String(n).padStart(2, '0');
+                document.getElementById('effective_until_local').value =
+                    utc.getFullYear() + '-' + pad(utc.getMonth() + 1) + '-' + pad(utc.getDate())
+                    + 'T' + pad(utc.getHours()) + ':' + pad(utc.getMinutes());
+            })();
+        @endif
+
+        document.getElementById('edit-form').addEventListener('submit', function () {
+            const v = document.getElementById('effective_until_local').value;
+            document.getElementById('effective_until').value = v ? new Date(v).toISOString() : '';
+        });
+    </script>
 </x-layouts.app>

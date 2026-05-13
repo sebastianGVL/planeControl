@@ -78,7 +78,7 @@
                     <th class="py-2 px-3">Fire at</th>
                     <th class="py-2 px-3">Reason</th>
                     <th class="py-2 px-3">Group</th>
-                    <th class="py-2 px-3">Rule</th>
+                    <th class="py-2 px-3">Charger-profile</th>
                     <th class="py-2 px-3">Fired at</th>
                 </tr>
             </thead>

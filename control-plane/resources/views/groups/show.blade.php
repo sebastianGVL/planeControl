@@ -2,12 +2,18 @@
     <div class="flex items-center justify-between mb-4">
         <div>
             <a href="{{ route('groups.index') }}" class="text-sm text-blue-600 hover:underline">← Groups</a>
-            <h1 class="text-2xl font-bold">{{ $g->name }}</h1>
-            <div class="text-sm text-slate-500">{{ $g->maxAmperes->value }} A budget · ID {{ $g->id->uuid }}</div>
+            <div class="flex items-center gap-3 mt-1">
+                <h1 class="text-2xl font-bold">{{ $g->name }}</h1>
+                <span class="inline-flex items-baseline gap-1 px-3 py-1 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    <span class="text-xl font-bold tabular-nums">{{ $g->maxAmperes->value }}</span>
+                    <span class="text-xs uppercase tracking-wide font-semibold">A budget</span>
+                </span>
+            </div>
+            <div class="text-xs text-slate-400 mt-1 font-mono">ID {{ $g->id->uuid }}</div>
         </div>
         <a href="{{ route('rules.create', $g->id->uuid) }}"
            class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded text-sm font-medium">
-            + Add rule
+            + Add charger-profile
         </a>
     </div>
 
@@ -49,7 +55,7 @@
                     <th class="py-2 px-4">HW max</th>
                     <th class="py-2 px-4">Desired</th>
                     <th class="py-2 px-4">Applied</th>
-                    <th class="py-2 px-4">Source rule</th>
+                    <th class="py-2 px-4">Source charger-profile</th>
                     <th class="py-2 px-4">Last error</th>
                     <th class="py-2 px-4">Retry</th>
                 </tr>
@@ -83,7 +89,7 @@
     </section>
 
     <section class="bg-white rounded shadow-sm overflow-hidden mb-6">
-        <h2 class="text-base font-semibold p-4 pb-2">Active rules ({{ count($rules) }})</h2>
+        <h2 class="text-base font-semibold p-4 pb-2">Active charger-profiles ({{ count($rules) }})</h2>
         <table class="w-full text-sm">
             <thead class="text-left text-xs uppercase text-slate-500 bg-slate-50">
                 <tr>
@@ -129,7 +135,7 @@
                             @endif
                             ·
                             <form method="POST" action="{{ route('rules.destroy', $r->id) }}" class="inline"
-                                  onsubmit="return confirm('Soft-delete this rule?')">
+                                  onsubmit="return confirm('Soft-delete this charger-profile?')">
                                 @csrf
                                 @method('DELETE')
                                 <button class="text-red-700 hover:underline text-xs">delete</button>
@@ -137,14 +143,14 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="py-4 px-4 text-slate-500">No active rules. Click "+ Add rule" above.</td></tr>
+                    <tr><td colspan="7" class="py-4 px-4 text-slate-500">No active charger-profiles. Click "+ Add charger-profile" above.</td></tr>
                 @endforelse
             </tbody>
         </table>
     </section>
 
     <section class="bg-white rounded shadow-sm overflow-hidden mb-6">
-        <h2 class="text-base font-semibold p-4 pb-2">Recently finalized rules ({{ count($finalized) }})</h2>
+        <h2 class="text-base font-semibold p-4 pb-2">Recently finalized charger-profiles ({{ count($finalized) }})</h2>
         <table class="w-full text-sm">
             <thead class="text-left text-xs uppercase text-slate-500 bg-slate-50">
                 <tr>
@@ -171,7 +177,7 @@
                         <td class="py-2 px-4 text-xs text-slate-500">{{ $r->superseded_at }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="py-3 px-4 text-slate-500">No finalized rules yet.</td></tr>
+                    <tr><td colspan="5" class="py-3 px-4 text-slate-500">No finalized charger-profiles yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -13,7 +13,7 @@
         @endphp
         {!! $card('Groups',      $stats['groups']) !!}
         {!! $card('Chargers',    $stats['chargers']) !!}
-        {!! $card('Active rules',$stats['active_rules']) !!}
+        {!! $card('Active charger-profiles',$stats['active_rules']) !!}
         {!! $card('Outbox pending', $stats['outbox_pending']) !!}
         {!! $card('Queue depth', $stats['queue_depth'],
             "{$stats['queue_claimed']} claimed · {$stats['queue_dirty']} dirty") !!}
@@ -64,7 +64,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="py-2 text-slate-500 text-sm">No audit events yet — create a rule and pump.</td></tr>
+                        <tr><td colspan="4" class="py-2 text-slate-500 text-sm">No audit events yet — create a charger-profile and pump.</td></tr>
                     @endforelse
                 </tbody>
             </table>

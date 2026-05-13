@@ -45,7 +45,7 @@
                         <td class="py-2 px-4 text-slate-500 text-xs">{{ $g->created_at }}</td>
                         <td class="py-2 px-4 text-right">
                             <form method="POST" action="{{ route('groups.destroy', $g->id) }}" class="inline"
-                                  onsubmit="return confirm('Delete group {{ $g->name }} and all its chargers + rules?')">
+                                  onsubmit="return confirm('Delete group {{ $g->name }} and all its chargers + charger-profiles?')">
                                 @csrf
                                 @method('DELETE')
                                 <button class="text-red-700 hover:underline text-xs">delete</button>
